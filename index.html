@@ -217,8 +217,11 @@ async function api(action, data) {
   const j = await r.json();
   if (j.error === 'AUTH') { NWAuth.relogin(); throw new Error('انتهت الجلسة — سجّل الدخول من جديد'); }
   if (!j.ok) throw new Error(j.message || j.error || 'خطأ');
+  const la = API_LOG[action];                 // سجل النشاط (يعلّم بنود القائمة اليومية ⚡ في المهام)
+  if (la && NWAuth.log) try { NWAuth.log(la, String((data && (data.id || data.month || (data.vnos && data.vnos.length + ' مخالفة'))) || ''), action === 'reqReview' ? String(data.decision || '') : '', 'fines'); } catch (e) {}
   return j;
 }
+const API_LOG = { importCommit: 'استيراد مخالفات', reqReview: 'مراجعة طلب', sendCreate: 'إرسال كشف' };
 function fileToData(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res({ name: f.name, type: f.type, data: r.result }); r.onerror = rej; r.readAsDataURL(f); }); }
 async function readFiles(input) {
   const out = [];
