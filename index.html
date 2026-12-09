@@ -18,10 +18,14 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 var(--nw-font,Tahoma,Arial,sans-serif)}
 button,input,select,textarea{font:inherit;color:inherit}
-.top{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;
-  background:rgba(31,63,122,.93);color:#fff;border-radius:0 0 16px 16px;backdrop-filter:blur(8px);box-shadow:0 6px 20px rgba(0,0,0,.15)}
-.top h1{margin:0;font-size:19px}.top small{display:block;opacity:.8;font-size:12px}
-.top a{color:#fff;text-decoration:none;background:rgba(255,255,255,.16);padding:7px 13px;border-radius:999px;font-size:13px;white-space:nowrap}
+.top{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;
+  background:color-mix(in srgb,var(--nw-bg,#eef2f8) 86%,transparent);color:var(--nw-ink,#0f1e3d);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--nw-line,#e2e8f0);box-shadow:0 4px 14px rgba(15,30,61,.06)}
+.top .nwbrand{display:flex;align-items:center;gap:12px;min-width:0}
+.top .nwlogo{height:46px;background:#fff;border-radius:12px;padding:4px 8px;box-shadow:0 1px 2px rgba(15,30,61,.06),0 4px 16px rgba(15,30,61,.08);display:block;flex-shrink:0}
+.top h1{margin:0;font-size:19px;font-weight:800;color:var(--nw-ink,#0f1e3d);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top small{display:block;color:var(--nw-muted,#64748b);font-size:12.5px;margin-top:2px}
+.top a{color:var(--nw-ink,#0f1e3d);text-decoration:none;background:var(--nw-card,#fff);border:1px solid var(--nw-line,#e2e8f0);padding:7px 14px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
+@media (max-width:640px){.top{padding:8px 12px}.top .nwlogo{height:34px}.top h1{font-size:16px}.top small{display:none}}
 .wrap{max-width:none;margin:0 auto;padding:12px}
 .topr{display:flex;align-items:center;gap:10px}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:thin}
@@ -181,7 +185,7 @@ html[data-theme=dark] .sel{background:#2b2210!important}
 </head>
 <body>
 <header class="top">
-  <div><h1>📋 نظام المخالفات المرورية</h1><small id="whoami">Traffic Violations — e-Documentation</small></div>
+  <div class="nwbrand"><img class="nwlogo" src="https://hanode40-sketch.github.io/all-op/logo.png?v=1" alt="Northwest Bus"><div style="min-width:0"><h1>نظام المخالفات المرورية</h1><small id="whoami">Traffic Violations — e-Documentation</small></div></div>
   <div class="topr"><a href="https://hanode40-sketch.github.io/all-op/">← أدوات التشغيل</a></div>
 </header>
 <div class="wrap">
