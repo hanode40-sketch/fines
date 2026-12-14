@@ -968,11 +968,21 @@ function vImport(m) {
    <p class="small muted">ارفع ملف الكشف الشهري. يتعرّف النظام على الأعمدة تلقائياً (يمكنك تعديلها)، ثم يعرض معاينة قبل الاعتماد ويمنع تكرار أي مخالفة موجودة.</p>
    <div class="row"><input type="file" id="xf" accept=".xlsx"><select id="xs" style="display:none"></select><label>شهر الكشف <input type="month" id="xm"></label></div>
    <div id="xmap"></div><div id="xprev"></div></div>
+   <div class="card"><h2>المخالفات حسب شهر الكشف</h2><div id="xmon"></div></div>
    <div class="card"><h2>سجل عمليات الاستيراد</h2><div id="xlog" class="loader">…</div></div>`;
+  const mName = k => { const [y, mo] = String(k).split('-'); return (['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'][Number(mo) - 1] || k) + ' ' + (y || ''); };
+  const fmt = x => Number(x || 0).toLocaleString('en-US');
+  const drawMon = () => { const c = {}; S.V.forEach(v => { if (v.month) c[v.month] = (c[v.month] || 0) + 1; }); const ks = Object.keys(c).sort().reverse();
+    $('xmon').innerHTML = !ks.length ? '<div class="empty">لا توجد مخالفات</div>' : `<table class="tbl"><thead><tr><th>شهر الكشف</th><th>عدد المخالفات</th><th></th></tr></thead><tbody>${ks.map(k => `<tr><td>${esc(mName(k))} (${esc(k)})</td><td>${fmt(c[k])}</td><td><button class="btn bad sm" data-mdel="${esc(k)}">🗑️ مسح هذا الشهر</button></td></tr>`).join('')}</tbody></table>`;
+    $('xmon').querySelectorAll('[data-mdel]').forEach(bt => bt.onclick = e => { const k = bt.dataset.mdel;
+      const w = prompt('سيتم مسح كل مخالفات ' + mName(k) + ' (' + c[k] + ' مخالفة) مع طلباتها وكشوف إرسالها نهائياً.\nللتأكيد اكتب: مسح'); if (w == null) return;
+      busy(e.target, async () => { const r = await api('monthDelete', { month: k, confirm: w }); toast('تم مسح ' + r.deleted + ' مخالفة'); await reloadAll(); }); }); };
+  drawMon();
   const now = new Date(); $('xm').value = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
   let wb = null, rows = [], headers = [], map = {}, fileName = '';
   $('xf').onchange = async () => {
     const f = $('xf').files[0]; if (!f) return; fileName = f.name;
+    { const fm = /(20\d{2})[-_. ]?(0[1-9]|1[0-2])(?!\d)/.exec(f.name); if (fm) $('xm').value = fm[1] + '-' + fm[2]; }   // شهر الكشف من اسم الملف
     wb = new ExcelJS.Workbook(); await wb.xlsx.load(await f.arrayBuffer());
     $('xs').innerHTML = wb.worksheets.map((w, i) => `<option value="${i}">${esc(w.name)} (${w.rowCount})</option>`).join(''); $('xs').style.display = '';
     const mi = wb.worksheets.findIndex(w => /^\d{4}-\d{2}$/.test(w.name.trim())); if (mi > -1 && wb.worksheets.length > 1) $('xs').value = wb.worksheets.length - 1;
@@ -996,8 +1006,12 @@ function vImport(m) {
     $('xmap').querySelectorAll('[data-f]').forEach(s => s.onchange = () => { if (s.value === '') delete map[s.dataset.f]; else map[s.dataset.f] = +s.value; });
     $('xchk').onclick = e => busy(e.target, check);
   }
-  const build = () => rows.map(r => { const o = {}; IMP_FIELDS.forEach(([k]) => { if (map[k] !== undefined) o[k] = r[map[k]] || ''; }); return o; });
+  // الكشف الرسمي ما فيه اسم السائق → نكمّله من «إدارة السائقين» برقم الهوية
+  const build = () => rows.map(r => { const o = {}; IMP_FIELDS.forEach(([k]) => { if (map[k] !== undefined) o[k] = r[map[k]] || ''; });
+    if (!String(o.name || '').trim()) { const p = S.phones[String(o.iqama || '').replace(/\D/g, '')]; if (p && p.name) o.name = p.name; }
+    return o; });
   async function check() {
+    if (!Object.keys(S.phones || {}).length) await loadPhones();
     const data = build(); const month = $('xm').value;
     const j = await api('importCheck', { rows: data, month });
     const st = { new: 'جديدة', duplicate: 'مكررة', rejected: 'مرفوضة' };
