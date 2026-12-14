@@ -936,7 +936,7 @@ function waDialog(d, sel, parent) {
 }
 
 /* ============ الاستيراد (المدير فقط) ============ */
-const IMP_FIELDS = [['vno', 'رقم المخالفة', ['رقم المخالفة', 'violation number']], ['iqama', 'رقم الهوية', ['هوية المخالف', 'رقم الهوية', 'الاقامة', 'الإقامة', 'الهوية', "id number"]],
+const IMP_FIELDS = [['vno', 'رقم المخالفة', ['رقم المخالفة', 'violation number']], ['iqama', 'رقم الهوية', ['هوية المخالف', 'رقم الهوية', 'الاقامة', 'الإقامة', 'الهوية', 'المتسبب الأول', 'المتسبب الاول', "id number"]],
   ['name', 'اسم السائق', ['اسم السائق', 'الاسم', 'name']], ['descAr', 'المخالفة بالعربي', ['بالعربي']], ['descEn', 'المخالفة بالإنجليزي', ['بالانجليزي', 'بالإنجليزي', 'english']],
   ['plate', 'لوحة المركبة', ['لوحة']], ['opNo', 'رقم التشغيل', ['رقم التشغيل', 'البودي', 'operating']], ['city', 'المدينة', ['مدينة', 'المدينة']],
   ['dateH', 'التاريخ الهجري', ['هجري', 'hijri']], ['dateG', 'التاريخ الميلادي', ['ميلادي', 'gregorian']], ['time', 'الوقت', ['وقت', 'الوقت']], ['amount', 'المبلغ', ['مبلغ', 'المبلغ', 'fine amount']],
@@ -979,25 +979,38 @@ function vImport(m) {
       busy(e.target, async () => { const r = await api('monthDelete', { month: k, confirm: w }); toast('تم مسح ' + r.deleted + ' مخالفة'); await reloadAll(); }); }); };
   drawMon();
   const now = new Date(); $('xm').value = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
-  let wb = null, rows = [], headers = [], map = {}, fileName = '';
+  let SH = [], rows = [], headers = [], map = {}, fileName = '';
+  // قراءة Excel: SheetJS أولاً (أسرع وما يعلّق مع الملفات المصدّرة من الأنظمة)، وExcelJS احتياط
+  const sjs = () => window.XLSX ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+  const cv = v => { if (v == null) return ''; if (v instanceof Date) { const iso = new Date(v.getTime() - v.getTimezoneOffset() * 60000).toISOString();
+      return v.getFullYear() < 1901 ? iso.slice(11, 16) : iso.slice(0, 10) + (iso.slice(11, 16) !== '00:00' ? ' ' + iso.slice(11, 16) : ''); }
+    return String(v).replace(/ /g, ' ').trim(); };
+  const tidy = all => { all = all.slice(0, 20000).map(a => a.slice(0, 60)).filter(a => a.some(Boolean)); let w = 0;
+    all.forEach(a => { for (let k = a.length - 1; k >= w; k--) if (a[k]) { w = k + 1; break; } }); all.forEach(a => { a.length = w; for (let k = 0; k < w; k++) if (a[k] == null) a[k] = ''; }); return all; };
   $('xf').onchange = async () => {
     const f = $('xf').files[0]; if (!f) return; fileName = f.name;
     { const fm = /(20\d{2})[-_. ]?(0[1-9]|1[0-2])(?!\d)/.exec(f.name); if (fm) $('xm').value = fm[1] + '-' + fm[2]; }   // شهر الكشف من اسم الملف
-    wb = new ExcelJS.Workbook(); await wb.xlsx.load(await f.arrayBuffer());
-    $('xs').innerHTML = wb.worksheets.map((w, i) => `<option value="${i}">${esc(w.name)} (${w.rowCount})</option>`).join(''); $('xs').style.display = '';
-    const mi = wb.worksheets.findIndex(w => /^\d{4}-\d{2}$/.test(w.name.trim())); if (mi > -1 && wb.worksheets.length > 1) $('xs').value = wb.worksheets.length - 1;
+    $('xmap').innerHTML = '<div class="loader">جاري قراءة الملف…</div>';
+    const buf = await f.arrayBuffer();
+    try {
+      await sjs(); const w = XLSX.read(buf, { type: 'array', cellDates: true });
+      SH = w.SheetNames.map(n => ({ name: n, rows: () => tidy(XLSX.utils.sheet_to_json(w.Sheets[n], { header: 1, raw: true, defval: '', blankrows: false }).map(r => r.map(cv))) }));
+    } catch (e) {
+      const wb = new ExcelJS.Workbook(); await wb.xlsx.load(buf);
+      SH = wb.worksheets.map(ws => ({ name: ws.name, rows: () => { const all = [], nc = Math.min(ws.actualColumnCount || ws.columnCount || 0, 60);
+        ws.eachRow({ includeEmpty: false }, r => { if (all.length >= 20000) return; const a = []; for (let k = 1; k <= nc; k++) a.push(cellVal(r.getCell(k))); all.push(a); }); return tidy(all); } }));
+    }
+    $('xs').innerHTML = SH.map((w, k) => `<option value="${k}">${esc(w.name)}</option>`).join(''); $('xs').style.display = SH.length > 1 ? '' : 'none';
+    const mi = SH.findIndex(w => /^\d{4}-\d{2}$/.test(w.name.trim())); if (mi > -1 && SH.length > 1) $('xs').value = SH.length - 1;
     load();
   };
   $('xs').onchange = () => load();
   function load() {
-    const ws = wb.worksheets[+$('xs').value]; const all = [];
-    // ملفات فيها تنسيق على آلاف الأعمدة/الصفوف الفاضية كانت تعلّق الصفحة: نحدّ الأعمدة بـ 60 والصفوف بـ 20000 ونقص الأعمدة الفاضية من الآخر
-    const nc = Math.min(ws.actualColumnCount || ws.columnCount || 0, 60); let n = 0;
-    ws.eachRow({ includeEmpty: false }, r => { if (++n > 20000) return; const a = []; for (let i = 1; i <= nc; i++) a.push(cellVal(r.getCell(i))); if (a.some(Boolean)) all.push(a); });
-    let w = 0; all.forEach(a => { for (let i = a.length - 1; i >= w; i--) if (a[i]) { w = i + 1; break; } }); all.forEach(a => a.length = w);
+    const ws = SH[+$('xs').value]; const all = ws.rows();
     let hi = all.findIndex(r => r.some(c => /رقم المخالفة|violation number/i.test(c)));
     if (/^\d{4}-\d{2}$/.test(ws.name.trim())) $('xm').value = ws.name.trim();
-    if (hi < 0) { hi = -1; headers = (all[0] || []).map((_, i) => 'عمود ' + (i + 1)); } else headers = all[hi];
+    if (hi < 0) { hi = -1; headers = (all[0] || []).map((_, k) => 'عمود ' + (k + 1)); } else headers = all[hi];
     rows = all.slice(hi + 1).filter(r => r.some(Boolean));
     map = autoMap(headers);
     drawMap();
