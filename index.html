@@ -386,14 +386,16 @@ function vTable(list, opts) {
   if (!list.length) return '<div class="empty">لا توجد مخالفات</div>';
   const showAmt = canAny('finance', 'print', 'whatsapp');
   return `<div class="scroll"><table class="tbl"><thead><tr>${opts.sel ? '<th><input type="checkbox" data-all></th>' : ''}
-  <th>رقم المخالفة</th><th>السائق</th><th>الهوية</th><th>المخالفة</th><th>المدينة</th><th>التاريخ</th><th>اللوحة / التشغيل</th>${showAmt ? '<th>المبلغ</th>' : ''}<th>التوثيق</th><th>الحالة</th><th>المسؤولية</th></tr></thead><tbody>
+  <th>رقم المخالفة</th><th>السائق</th><th>الهوية</th><th>المخالفة</th><th>المدينة</th><th>التاريخ</th><th>اللوحة / التشغيل</th>${showAmt ? '<th>المبلغ</th>' : ''}<th>التسجيل</th><th>التوثيق</th><th>الحالة</th><th>المسؤولية</th></tr></thead><tbody>
   ${list.slice(0, opts.max || 1500).map(v => `<tr class="click" data-v="${esc(v.vno)}">${opts.sel ? `<td><input type="checkbox" data-s="${esc(v.vno)}" ${v.status === 'ملغاة' ? 'disabled' : ''}></td>` : ''}
    <td class="n">${esc(v.vno)}</td><td>${esc(v.name)}${v.transferredFrom ? '<br><span class="small muted">محوّلة من: ' + esc(v.transferredFrom) + '</span>' : ''}</td><td class="n">${esc(v.iqama)}</td>
    <td>${esc(v.descAr || v.descEn)}</td><td>${esc(v.city)}</td><td class="n">${esc(d10(v.dateG))} ${esc(t5(v.time))}</td><td class="n">${esc(v.plate)}<br>${esc(v.opNo)}</td>
-   ${showAmt ? `<td class="n">${money(v.amount)}</td>` : ''}<td>${pill(v.doc || 'لم يُبلّغ')}${v.sendCount > 0 ? '<br><span class="small muted">📲 أُرسلت ' + esc(v.sendCount) + (v.doc === 'تم التبليغ — ضمن مهلة الاعتراض' ? ' — حتى ' + esc(dt(v.deadline)) : '') + '</span>' : ''}</td>
+   ${showAmt ? `<td class="n">${money(v.amount)}</td>` : ''}<td>${regPill(v.reg) || '<span class="muted small">—</span>'}</td><td>${pill(v.doc || 'لم يُبلّغ')}${v.sendCount > 0 ? '<br><span class="small muted">📲 أُرسلت ' + esc(v.sendCount) + (v.doc === 'تم التبليغ — ضمن مهلة الاعتراض' ? ' — حتى ' + esc(dt(v.deadline)) : '') + '</span>' : ''}</td>
    <td>${pill(v.status || 'قائمة')}${v.objection ? '<br>' + pill(v.objection) : ''}</td><td><span class="small">مسؤولية ${esc(v.resp || 'السائق')}</span></td></tr>`).join('')}
   </tbody></table></div>${list.length > (opts.max || 1500) ? `<div class="small muted">يُعرض أول ${opts.max || 1500} من ${list.length} — ضيّق البحث</div>` : ''}`;
 }
+/** تسجيل المخالفة في الكشف الرسمي */
+const regPill = r => r === 'على السائق' ? '<span class="pill" style="background:#dcfce7;color:#166534">🪪 على رقم السائق</span>' : r === 'على الشركة' ? '<span class="pill" style="background:#ffedd5;color:#9a3412">🏢 على الشركة</span>' : '';
 function bindTable(root, onSel) {
   root.querySelectorAll('tr[data-v]').forEach(tr => tr.addEventListener('click', e => { if (e.target.closest('input')) return; showViolation(tr.dataset.v); }));
   const all = root.querySelector('[data-all]');
@@ -476,11 +478,13 @@ function vList(m) {
     <select id="fm"><option value="">كل الأشهر</option>${months.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('')}</select>
     <select id="fs"><option value="">كل حالات التوثيق</option><option value="لم يُبلّغ">لم يُبلّغ</option><option value="تم التبليغ — ضمن مهلة الاعتراض">تم التبليغ — ضمن مهلة الاعتراض</option><option value="أقرّ السائق إلكترونياً">أقرّ السائق إلكترونياً</option><option value="ثابتة — لم يعترض خلال المهلة">ثابتة — لم يعترض خلال المهلة</option><option value="معترض عليها">معترض عليها</option><option value="تم التبصيم (ورقي)">تم التبصيم (ورقي)</option></select>
     <select id="fo"><option value="">الكل</option><option value="obj">معترض عليها</option><option value="sent">أُرسلت واتساب</option><option value="notsent">لم تُرسل</option><option value="tr">محوّلة</option></select>
+    <select id="fr"><option value="">كل التسجيلات</option><option value="على السائق">🪪 على رقم السائق</option><option value="على الشركة">🏢 على الشركة</option></select>
     <button class="btn sec" id="xls">⬇️ Excel</button></div>
     <div class="small muted" id="cnt" style="margin-top:6px"></div></div><div class="card" id="res"></div>`;
   const go = () => {
     let l = search(S.V.filter(v => v.status !== 'ملغاة'), $('q').value);
     if ($('fm').value) l = l.filter(v => v.month === $('fm').value);
+    if ($('fr').value) l = l.filter(v => v.reg === $('fr').value);
     if ($('fs').value) l = l.filter(v => (v.doc || 'لم يُبلّغ') === $('fs').value);
     const o = $('fo').value;
     if (o === 'obj') l = l.filter(v => v.objection); if (o === 'sent') l = l.filter(v => v.sendCount > 0);
@@ -489,13 +493,13 @@ function vList(m) {
     $('cnt').textContent = l.length + ' مخالفة' + (can('finance') ? ' — الإجمالي ' + money(l.reduce((s, v) => s + Number(v.amount || 0), 0)) + ' ريال' : '');
     $('res').innerHTML = vTable(l); bindTable($('res'));
   };
-  ['q', 'fm', 'fs', 'fo'].forEach(id => $(id).addEventListener('input', go));
+  ['q', 'fm', 'fs', 'fo', 'fr'].forEach(id => $(id).addEventListener('input', go));
   $('xls').onclick = () => exportXlsx('المخالفات', vCols(), S.lastList || []);
   go();
 }
 const vCols = () => [['رقم المخالفة', 'vno'], ['رقم الهوية', 'iqama'], ['اسم السائق', 'name'], ['المخالفة بالعربي', 'descAr'], ['المخالفة بالإنجليزي', 'descEn'],
   ['لوحة المركبة', 'plate'], ['رقم التشغيل', 'opNo'], ['المدينة', 'city'], ['التاريخ الهجري', 'dateH'], ['التاريخ الميلادي', v => d10(v.dateG)], ['الوقت', v => t5(v.time)],
-  ...(can('finance') ? [['المبلغ', v => Number(v.amount || 0)]] : []), ['التوثيق', 'doc'], ['موعد انتهاء المهلة', v => dt(v.deadline)], ['إقرار السائق', v => dt(v.ackAt)], ['الحالة', 'status'], ['الاعتراض', 'objection'], ['مرات الإرسال', 'sendCount'], ['شهر الكشف', 'month'], ['ملاحظات', 'notes']];
+  ...(can('finance') ? [['المبلغ', v => Number(v.amount || 0)]] : []), ['تسجيل المخالفة', v => v.reg === 'على السائق' ? 'على رقم السائق (تفويض تم)' : v.reg || ''], ['التوثيق', 'doc'], ['موعد انتهاء المهلة', v => dt(v.deadline)], ['إقرار السائق', v => dt(v.ackAt)], ['الحالة', 'status'], ['الاعتراض', 'objection'], ['مرات الإرسال', 'sendCount'], ['شهر الكشف', 'month'], ['ملاحظات', 'notes']];
 
 async function showViolation(vno) {
   const mm = pageView('مخالفة رقم ' + esc(vno), 'v:' + vno, 'مخالفة ' + vno, () => showViolation(vno));
@@ -521,7 +525,7 @@ async function showViolation(vno) {
    </div>
    ${acts.length ? `<div class="vacts">${acts.join('')}</div>` : ''}
    <div class="vgrid">
-    ${sec('📄', 'بيانات المخالفة', `<div class="fl">${f('رقم المخالفة', `<b dir="ltr">${esc(v.vno)}</b>`)}${f('التاريخ', `${esc(d10(v.dateG))} · ${esc(t5(v.time))}<br><span class="muted small">${esc(v.dateH)} هـ</span>`)}${f('المدينة', esc(v.city))}${f('اللوحة', esc(v.plate))}${f('رقم التشغيل', esc(v.opNo))}${f('شهر الكشف', esc(v.month))}</div>`)}
+    ${sec('📄', 'بيانات المخالفة', `<div class="fl">${f('رقم المخالفة', `<b dir="ltr">${esc(v.vno)}</b>`)}${f('التاريخ', `${esc(d10(v.dateG))} · ${esc(t5(v.time))}<br><span class="muted small">${esc(v.dateH)} هـ</span>`)}${f('المدينة', esc(v.city))}${v.reg ? f('التسجيل', regPill(v.reg)) : ''}${f('اللوحة', esc(v.plate))}${f('رقم التشغيل', esc(v.opNo))}${f('شهر الكشف', esc(v.month))}</div>`)}
     ${sec('👤', 'السائق', `<div class="fl">${f('الاسم', `<b>${esc(v.name)}</b>`, 1)}${f('رقم الهوية', esc(v.iqama))}${v.transferredFrom ? f('محوّلة من', esc(v.transferredFrom), 1) : ''}${v.actualName ? f('المتسبب الفعلي (من الكشف)', esc(v.actualName) + ' ' + esc(v.actualId), 1) : ''}</div>`)}
     ${sec('🔔', 'التوثيق الإلكتروني', `<div class="fl">${f('الحالة', pill(v.doc || 'لم يُبلّغ'), 1)}${f('أول تبليغ', v.notifiedAt ? esc(dt(v.notifiedAt)) : '')}${f('نهاية المهلة', v.deadline ? esc(dt(v.deadline)) : '')}${f('إقرار السائق', v.ackAt ? esc(dt(v.ackAt)) : '')}${f('الإرسال واتساب', v.sendCount > 0 ? esc(v.sendCount) + ' مرة' : 'لم تُرسل')}</div>`)}
     ${sec('🗂️', 'السجل', `<div class="fl">${f('الاستيراد', `${esc(v.importedBy)}<br><span class="muted small">${esc(dt(v.importedAt))}</span>`, 1)}${v.notes ? f('ملاحظات', esc(v.notes), 1) : ''}</div>`)}
@@ -941,7 +945,7 @@ const IMP_FIELDS = [['vno', 'رقم المخالفة', ['رقم المخالفة
   ['plate', 'لوحة المركبة', ['لوحة']], ['opNo', 'رقم التشغيل', ['رقم التشغيل', 'البودي', 'operating']], ['city', 'المدينة', ['مدينة', 'المدينة']],
   ['dateH', 'التاريخ الهجري', ['هجري', 'hijri']], ['dateG', 'التاريخ الميلادي', ['ميلادي', 'gregorian']], ['time', 'الوقت', ['وقت', 'الوقت']], ['amount', 'المبلغ', ['مبلغ', 'المبلغ', 'fine amount']],
   ['stamp', 'التبصيم (حالة سابقة)', ['التبصيم']], ['supervisor', 'المشرف', ['المشرف']], ['notes', 'ملاحظات', ['ملاحظات']],
-  ['actualName', 'المتسبب الفعلي', ['المتسبب الفعلي', 'اسم المتسبب']], ['actualId', 'هوية المتسبب', ['هوية المتسبب']], ['month', 'شهر الكشف', ['شهر الكشف']]];
+  ['actualName', 'المتسبب الفعلي', ['المتسبب الفعلي', 'اسم المتسبب']], ['actualId', 'هوية المتسبب', ['هوية المتسبب']], ['month', 'شهر الكشف', ['شهر الكشف']], ['reg', 'تسجيل المخالفة (على الشركة / تفويض)', ['تسجيل المخالفة', 'التفويض']]];
 function autoMap(headers) {
   const map = {}; const used = {};
   ['actualId', 'actualName'].concat(IMP_FIELDS.map(f => f[0]).filter(k => k !== 'actualId' && k !== 'actualName')).forEach(k => {
@@ -1039,7 +1043,7 @@ function vImport(m) {
        ${res.slice(0, 1500).map(x => { const o = data[x.i]; return `<tr><td>${x.i + 1}</td><td>${pill(st[x.status])}</td><td class="small">${esc(x.why)}</td><td class="n">${esc(o.vno)}</td><td class="n">${esc(o.iqama)}</td><td>${esc(o.name)}</td><td class="small">${esc(String(o.descAr || o.descEn || '').slice(0, 60))}</td><td class="n">${esc(d10(o.dateG))}</td><td>${esc(o.amount)}</td><td>${esc(o.month || month)}</td></tr>`; }).join('')}</tbody></table></div>`; };
     $('xf2').onchange = drawT; drawT();
     $('xgo').onclick = e => { if (!confirm('اعتماد الاستيراد؟ سيتم إضافة ' + j.counts.accepted + ' مخالفة.')) return;
-      busy(e.target, async () => { const c = await api('importCommit', { rows: data, month, fileName }); toast(`تم الاستيراد: ${c.counts.accepted} مخالفة`); await reloadAll(); }); };
+      busy(e.target, async () => { const c = await api('importCommit', { rows: data, month, fileName }); toast(`تم الاستيراد: ${c.counts.accepted} مخالفة` + (c.counts.regUpdated ? ` — وتحديث تسجيل ${c.counts.regUpdated} مخالفة موجودة` : '')); await reloadAll(); }); };
   }
   api('imports').then(j => { $('xlog').innerHTML = !j.items.length ? '<div class="empty">لا توجد عمليات</div>' : `<div class="scroll"><table class="tbl"><thead><tr><th>التاريخ</th><th>بواسطة</th><th>الملف</th><th>الشهر</th><th>مقبولة</th><th>مكررة</th><th>مرفوضة</th></tr></thead><tbody>
     ${j.items.map(x => `<tr><td class="n">${esc(dt(x.at))}</td><td>${esc(x.byName)}</td><td>${esc(x.fileName)}</td><td>${esc(x.month)}</td><td>${esc(x.accepted)}</td><td>${esc(x.duplicates)}</td><td>${esc(x.rejected)}</td></tr>`).join('')}</tbody></table></div>`; })
