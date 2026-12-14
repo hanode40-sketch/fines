@@ -991,7 +991,10 @@ function vImport(m) {
   $('xs').onchange = () => load();
   function load() {
     const ws = wb.worksheets[+$('xs').value]; const all = [];
-    ws.eachRow({ includeEmpty: false }, r => { const a = []; for (let i = 1; i <= ws.columnCount; i++) a.push(cellVal(r.getCell(i))); all.push(a); });
+    // ملفات فيها تنسيق على آلاف الأعمدة/الصفوف الفاضية كانت تعلّق الصفحة: نحدّ الأعمدة بـ 60 والصفوف بـ 20000 ونقص الأعمدة الفاضية من الآخر
+    const nc = Math.min(ws.actualColumnCount || ws.columnCount || 0, 60); let n = 0;
+    ws.eachRow({ includeEmpty: false }, r => { if (++n > 20000) return; const a = []; for (let i = 1; i <= nc; i++) a.push(cellVal(r.getCell(i))); if (a.some(Boolean)) all.push(a); });
+    let w = 0; all.forEach(a => { for (let i = a.length - 1; i >= w; i--) if (a[i]) { w = i + 1; break; } }); all.forEach(a => a.length = w);
     let hi = all.findIndex(r => r.some(c => /رقم المخالفة|violation number/i.test(c)));
     if (/^\d{4}-\d{2}$/.test(ws.name.trim())) $('xm').value = ws.name.trim();
     if (hi < 0) { hi = -1; headers = (all[0] || []).map((_, i) => 'عمود ' + (i + 1)); } else headers = all[hi];
