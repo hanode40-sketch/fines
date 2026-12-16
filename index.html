@@ -1041,15 +1041,16 @@ function vImport(m) {
     const data = build(); const month = $('xm').value;
     const j = await api('importCheck', { rows: data, month });
     const st = { new: 'جديدة', duplicate: 'مكررة', rejected: 'مرفوضة' };
+    const regDup = j.results.filter(x => x.status === 'duplicate' && String(data[x.i].reg || '').trim()).length;
     $('xprev').innerHTML = `<h3>المعاينة</h3><div class="kpis"><div class="kpi"><span>مقبولة</span><b class="okc">${j.counts.accepted}</b></div><div class="kpi"><span>مكررة</span><b>${j.counts.duplicates}</b></div><div class="kpi"><span>مرفوضة</span><b class="bad">${j.counts.rejected}</b></div></div>
      <div class="row"><select id="xf2"><option value="">كل الصفوف</option><option value="new">المقبولة</option><option value="duplicate">المكررة</option><option value="rejected">المرفوضة</option></select>
-     <span class="grow"></span><button class="btn ok" id="xgo" ${j.counts.accepted ? '' : 'disabled'}>اعتماد استيراد ${j.counts.accepted} مخالفة</button></div><div id="xtbl"></div>`;
+     <span class="grow"></span><button class="btn ok" id="xgo" ${j.counts.accepted || regDup ? '' : 'disabled'}>${j.counts.accepted ? `اعتماد استيراد ${j.counts.accepted} مخالفة` + (regDup ? ' وتحديث التسجيل' : '') : `تحديث «التسجيل» لـ ${regDup} مخالفة موجودة`}</button></div><div id="xtbl"></div>`;
     const drawT = () => { const f = $('xf2').value; const res = j.results.filter(x => !f || x.status === f);
       $('xtbl').innerHTML = `<div class="scroll" style="max-height:50vh"><table class="tbl"><thead><tr><th>#</th><th>الحالة</th><th>السبب</th><th>رقم المخالفة</th><th>الهوية</th><th>الاسم</th><th>المخالفة</th><th>التاريخ</th><th>المبلغ</th><th>الشهر</th></tr></thead><tbody>
        ${res.slice(0, 1500).map(x => { const o = data[x.i]; return `<tr><td>${x.i + 1}</td><td>${pill(st[x.status])}</td><td class="small">${esc(x.why)}</td><td class="n">${esc(o.vno)}</td><td class="n">${esc(o.iqama)}</td><td>${esc(o.name)}</td><td class="small">${esc(String(o.descAr || o.descEn || '').slice(0, 60))}</td><td class="n">${esc(d10(o.dateG))}</td><td>${esc(o.amount)}</td><td>${esc(o.month || month)}</td></tr>`; }).join('')}</tbody></table></div>`; };
     $('xf2').onchange = drawT; drawT();
-    $('xgo').onclick = e => { if (!confirm('اعتماد الاستيراد؟ سيتم إضافة ' + j.counts.accepted + ' مخالفة.')) return;
-      busy(e.target, async () => { const c = await api('importCommit', { rows: data, month, fileName }); toast(`تم الاستيراد: ${c.counts.accepted} مخالفة` + (c.counts.regUpdated ? ` — وتحديث تسجيل ${c.counts.regUpdated} مخالفة موجودة` : '')); await reloadAll(); }); };
+    $('xgo').onclick = e => { if (!confirm(j.counts.accepted ? 'اعتماد الاستيراد؟ سيتم إضافة ' + j.counts.accepted + ' مخالفة.' : 'تحديث عمود «التسجيل» للمخالفات الموجودة من هذا الملف؟ لن تُضاف مخالفات جديدة.')) return;
+      busy(e.target, async () => { const c = await api('importCommit', { rows: data, month, fileName }); toast(`تم الاستيراد: ${c.counts.accepted} مخالفة` + ` — تحديث تسجيل ${c.counts.regUpdated || 0} مخالفة موجودة`); await reloadAll(); }); };
   }
   api('imports').then(j => { $('xlog').innerHTML = !j.items.length ? '<div class="empty">لا توجد عمليات</div>' : `<div class="scroll"><table class="tbl"><thead><tr><th>التاريخ</th><th>بواسطة</th><th>الملف</th><th>الشهر</th><th>مقبولة</th><th>مكررة</th><th>مرفوضة</th></tr></thead><tbody>
     ${j.items.map(x => `<tr><td class="n">${esc(dt(x.at))}</td><td>${esc(x.byName)}</td><td>${esc(x.fileName)}</td><td>${esc(x.month)}</td><td>${esc(x.accepted)}</td><td>${esc(x.duplicates)}</td><td>${esc(x.rejected)}</td></tr>`).join('')}</tbody></table></div>`; })
