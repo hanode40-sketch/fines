@@ -25,6 +25,7 @@ body{margin:0;background:#eef2f8;color:#0f1e3d;font:15px/1.6 Tahoma,Arial,sans-s
 .lb{display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:696px;margin:12px auto 0;padding:6px;background:#fff;border:1px solid #dbe3ee;border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
 .lb span{font-size:20px;padding:0 4px}.lb button{flex:1 1 20%;font:inherit;font-size:15px;font-weight:700;min-height:44px;border:0;background:#eef2f7;color:#13274f;border-radius:10px;cursor:pointer}.lb button.on{background:#13274f;color:#fff}
 @media(max-width:720px){.lb{margin:12px 12px 0}}
+.rg{display:inline-block;margin:4px 0 2px;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:700}.rg.co{background:#e0f2fe;color:#075985}.rg.drv{background:#fef3c7;color:#92400e}
 .meta{display:flex;flex-wrap:wrap;gap:2px 12px}
 .st{margin-top:6px;font-size:13px;font-weight:700;color:#64748b}.sta{color:#166534}.sto{color:#7c3aed}
 textarea,input[type=text]{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:10px;font:inherit;background:#f8fafc}
@@ -52,7 +53,7 @@ async function call(action, data) {
 }
 function fileData(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res({ name: f.name, type: f.type, data: r.result }); r.onerror = rej; r.readAsDataURL(f); }); }
 const L = {
- ar: { dir:'rtl', title:'تبليغ مخالفة مرورية', loading:'جاري التحميل…', invalid:'هذا الرابط غير صالح.', hello:'السيد/ {n}',
+ ar: { dir:'rtl', regCo:'🏢 مسجّلة على رقم الشركة', regDrv:'👤 مسجّلة على رقمك (تفويض تم)', title:'تبليغ مخالفة مرورية', loading:'جاري التحميل…', invalid:'هذا الرابط غير صالح.', hello:'السيد/ {n}',
   intro:'راجع المخالفات أدناه. إذا كانت صحيحة <b>أقرّ بها</b> من الأسفل، وإذا عندك اعتراض على مخالفة اضغط <b>«أعترض على هذه»</b> تحتها. آخر موعد <b>{dl}</b>، وفي حال عدم الاعتراض خلال المدة تُعتبر المخالفة ثابتة بحقك.',
   closed:'انتهت المهلة — المخالفات ثابتة بحقك.', pdf:'📄 نموذج إثبات المخالفة (PDF)',
   sfT:'📸 صورتك للتحقق', sfD:'قبل الإقرار أو الاعتراض التقط صورة لوجهك بالكاميرا الأمامية، لإثبات أنك صاحب الإقرار. الصورة تُحفظ بشكل سري ولا يراها إلا المختصون.',
@@ -64,7 +65,7 @@ const L = {
   ackText:'أقرّ بأنني اطلعت على المخالفات الموضحة أعلاه (غير المعترض عليها) وأنها مسجلة بحقي.', ackBtn:'أقرّ بالمخالفات',
   errReason:'اكتب سبب الاعتراض', errTick:'ضع علامة على الإقرار أولاً', errOpen:'أرسل الاعتراض المفتوح أو ألغِه أولاً', big:'الملف كبير جداً',
   okObj:'✅ تم استلام اعتراضك على المخالفة {v} وسيُراجع من الإدارة.', okMore:'إذا كانت باقي المخالفات صحيحة أقرّ بها من الأسفل.', okAck:'✅ تم تسجيل إقرارك بـ {n} مخالفة. شكراً لك.' },
- ur: { dir:'rtl', title:'ٹریفک خلاف ورزی کی اطلاع', loading:'لوڈ ہو رہا ہے…', invalid:'یہ لنک درست نہیں ہے۔', hello:'جناب {n}',
+ ur: { dir:'rtl', regCo:'🏢 کمپنی کے نمبر پر درج', regDrv:'👤 آپ کے نمبر پر درج (تفویض مکمل)', title:'ٹریفک خلاف ورزی کی اطلاع', loading:'لوڈ ہو رہا ہے…', invalid:'یہ لنک درست نہیں ہے۔', hello:'جناب {n}',
   intro:'نیچے دی گئی خلاف ورزیاں دیکھیں۔ اگر یہ درست ہیں تو نیچے سے <b>اقرار کریں</b>۔ اگر کسی خلاف ورزی پر اعتراض ہے تو اس کے نیچے <b>«اس پر اعتراض کریں»</b> دبائیں۔ آخری تاریخ <b>{dl}</b> ہے۔ اگر اس مدت میں اعتراض نہ کیا گیا تو خلاف ورزی آپ کے ذمے ثابت سمجھی جائے گی۔',
   closed:'مدت ختم ہو چکی ہے — خلاف ورزیاں آپ کے ذمے ثابت ہیں۔', pdf:'📄 خلاف ورزی کا ثبوتی فارم (PDF)',
   sfT:'📸 تصدیق کے لیے آپ کی تصویر', sfD:'اقرار یا اعتراض سے پہلے سامنے والے کیمرے سے اپنے چہرے کی تصویر لیں تاکہ ثابت ہو کہ یہ آپ ہی ہیں۔ تصویر خفیہ رکھی جاتی ہے اور صرف متعلقہ افسران دیکھ سکتے ہیں۔',
@@ -76,7 +77,7 @@ const L = {
   ackText:'میں اقرار کرتا ہوں کہ میں نے اوپر دی گئی خلاف ورزیاں (جن پر اعتراض نہیں کیا) دیکھ لی ہیں اور یہ میرے نام درج ہیں۔', ackBtn:'خلاف ورزیوں کا اقرار کریں',
   errReason:'اعتراض کی وجہ لکھیں', errTick:'پہلے اقرار کے خانے پر نشان لگائیں', errOpen:'پہلے کھلا ہوا اعتراض بھیجیں یا منسوخ کریں', big:'فائل بہت بڑی ہے',
   okObj:'✅ خلاف ورزی {v} پر آپ کا اعتراض موصول ہو گیا ہے، انتظامیہ اس کا جائزہ لے گی۔', okMore:'اگر باقی خلاف ورزیاں درست ہیں تو نیچے سے ان کا اقرار کریں۔', okAck:'✅ {n} خلاف ورزیوں پر آپ کا اقرار درج ہو گیا۔ شکریہ۔' },
- en: { dir:'ltr', title:'Traffic Violation Notice', loading:'Loading…', invalid:'This link is invalid.', hello:'Mr. {n}',
+ en: { dir:'ltr', regCo:'🏢 Registered to the company number', regDrv:'👤 Registered to your ID number (authorization done)', title:'Traffic Violation Notice', loading:'Loading…', invalid:'This link is invalid.', hello:'Mr. {n}',
   intro:'Review the violations below. If they are correct, <b>acknowledge</b> them at the bottom. To object to a violation, tap <b>“Object to this”</b> under it. Deadline: <b>{dl}</b>. If no objection is received within this period, the violation is considered confirmed against you.',
   closed:'The period has ended — the violations are confirmed against you.', pdf:'📄 Violation proof form (PDF)',
   sfT:'📸 Your photo for verification', sfD:'Before acknowledging or objecting, take a photo of your face with the front camera to prove it is you. The photo is kept confidential and seen only by authorized staff.',
@@ -88,7 +89,7 @@ const L = {
   ackText:'I confirm that I have reviewed the violations above (those not objected to) and that they are recorded against me.', ackBtn:'Acknowledge violations',
   errReason:'Write the reason', errTick:'Tick the confirmation first', errOpen:'Submit or cancel the open objection first', big:'File too large',
   okObj:'✅ Your objection to violation {v} has been received and will be reviewed by management.', okMore:'If the other violations are correct, acknowledge them below.', okAck:'✅ Your acknowledgement of {n} violation(s) has been recorded. Thank you.' },
- id: { dir:'ltr', title:'Pemberitahuan Pelanggaran Lalu Lintas', loading:'Memuat…', invalid:'Tautan ini tidak valid.', hello:'Bapak {n}',
+ id: { dir:'ltr', regCo:'🏢 Tercatat atas nomor perusahaan', regDrv:'👤 Tercatat atas nomor Anda (otorisasi selesai)', title:'Pemberitahuan Pelanggaran Lalu Lintas', loading:'Memuat…', invalid:'Tautan ini tidak valid.', hello:'Bapak {n}',
   intro:'Periksa pelanggaran di bawah ini. Jika benar, <b>akui</b> di bagian bawah. Jika Anda keberatan atas suatu pelanggaran, tekan <b>“Ajukan keberatan”</b> di bawahnya. Batas waktu: <b>{dl}</b>. Jika tidak ada keberatan dalam waktu tersebut, pelanggaran dianggap sah atas nama Anda.',
   closed:'Batas waktu telah berakhir — pelanggaran dianggap sah atas nama Anda.', pdf:'📄 Formulir bukti pelanggaran (PDF)',
   sfT:'📸 Foto Anda untuk verifikasi', sfD:'Sebelum mengakui atau mengajukan keberatan, ambil foto wajah Anda dengan kamera depan untuk membuktikan bahwa itu Anda. Foto dijaga kerahasiaannya dan hanya dilihat oleh petugas yang berwenang.',
@@ -157,6 +158,7 @@ function paint() {
    <div class="card"><b>${t('vT')}</b>
     ${j.items.map((v, i) => { const can = j.open && !v.cancelled && !v.objected && !v.acked; return `<div class="v ${can ? '' : 'dis'}"><div style="flex:1">
       <b dir="rtl" style="text-align:right"><bdi>${esc(v.vno)}</bdi> — ${esc(v.descAr)}</b><div class="m en">${esc(v.descEn)}</div>
+      ${v.reg ? `<div class="rg ${v.reg}">${t(v.reg === 'co' ? 'regCo' : 'regDrv')}</div>` : ''}
       <div class="m meta"><span>📍 ${esc(v.city)}</span><span dir="ltr">📅 ${esc(String(v.dateG).slice(0, 10))} ${esc((String(v.time).match(/(\d{1,2}):(\d{2})/) || [''])[0])}</span><span dir="ltr">🚌 ${esc(v.opNo)}</span><span dir="ltr">💰 ${esc(v.amount)} SAR</span></div>
       ${v.cancelled ? `<div class="st">${t('cancelled')}</div>` : v.objected ? `<div class="st sto">${t('objected')}</div>` : v.acked ? `<div class="st sta">${t('acked')}</div>` : ''}
       ${can ? `<button class="obtn" data-o="${i}">${t('obj')}</button>
