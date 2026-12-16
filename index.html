@@ -566,6 +566,7 @@ async function showViolation(vno) {
     <div class="vh-a"><span>المبلغ</span><b>${money(v.amount)}</b><small>ريال${v.origAmount ? ' · الأصلي ' + money(v.origAmount) : ''}</small></div>
    </div>
    ${acts.length ? `<div class="vacts">${acts.join('')}</div>` : ''}
+   <div id="vSpec"></div>
    <div class="vgrid">
     ${sec('📄', 'بيانات المخالفة', `<div class="fl">${f('رقم المخالفة', `<b dir="ltr">${esc(v.vno)}</b>`)}${f('التاريخ', `${esc(d10(v.dateG))} · ${esc(t5(v.time))}<br><span class="muted small">${esc(v.dateH)} هـ</span>`)}${f('المدينة', esc(v.city))}${v.reg ? f('التسجيل', regPill(v.reg)) : ''}${f('اللوحة', esc(v.plate))}${f('رقم التشغيل', esc(v.opNo))}${f('شهر الكشف', esc(v.month))}</div>`)}
     ${sec('👤', 'السائق', `<div class="fl">${f('الاسم', `<b>${esc(v.name)}</b>`, 1)}${f('رقم الهوية', esc(v.iqama))}${v.transferredFrom ? f('محوّلة من', esc(v.transferredFrom), 1) : ''}${v.actualName ? f('المتسبب الفعلي (من الكشف)', esc(v.actualName) + ' ' + esc(v.actualId), 1) : ''}</div>`)}
@@ -577,6 +578,19 @@ async function showViolation(vno) {
    ${sec('📲', 'الإرسال عبر واتساب', j.sends.length ? `<div class="scroll" style="max-height:240px"><table class="tbl"><thead><tr><th>التاريخ</th><th>إلى</th><th>بواسطة</th><th>الكشف</th></tr></thead><tbody>${j.sends.map(s => `<tr><td class="n">${esc(dt(s.at))}</td><td class="n">${esc(s.phone)}</td><td>${esc(s.byName)}</td><td>${s.pdfUrl ? `<a href="${esc(s.pdfUrl)}" target="_blank">📄 فتح</a>` : '—'}</td></tr>`).join('')}</tbody></table></div>` : none('لم تُرسل بعد'), j.sends.length)}
    ${j.prints.length ? sec('🖨️', 'الكشوف المحمّلة', `<div class="tl">${j.prints.map(p => `<div><i></i><span class="n">${esc(dt(p.at))}</span> — ${p.kind === 'stamp' ? 'نموذج تبصيم' : p.kind === 'verified' ? 'نموذج إثبات موثّق' : 'كشف PDF'} — ${esc(p.byName)}</div>`).join('')}</div>`, j.prints.length) : ''}
    ${j.log.length ? sec('🕘', 'سجل العمليات', `<div class="tl">${j.log.map(a => `<div><i></i><span class="n">${esc(dt(a.at))}</span> — <b>${esc(a.action)}</b> — ${esc(a.name)}${a.details ? ` <span class="muted">— ${esc(a.details)}</span>` : ''}</div>`).join('')}</div>`, j.log.length) : ''}`;
+  // مهمة خاصة / اختبار حافلة على نفس الحافلة في يوم المخالفة (من لوحة الإرسال) — مين كان يقود الحافلة؟
+  api('specFor', { vno: v.vno }).then(j => { const el = mm.querySelector('#vSpec'); if (!el || !j || !(j.items || []).length) return;
+    el.innerHTML = sec('🚌', 'مهمة خاصة / اختبار حافلة على نفس الحافلة في يوم المخالفة', j.items.map(x => `<div class="note" style="margin:0 0 8px;${x.inWin ? 'border-color:#dc2626' : ''}">
+      ${x.inWin ? '<b style="color:#dc2626">⚠️ وقت المخالفة ضمن فترة خروج الحافلة لهذه المهمة</b><br>' : '<span class="muted small">في نفس اليوم لكن خارج وقت المهمة</span><br>'}
+      <b>${esc(x.type)}</b> — الحافلة ${esc(x.bus)}${x.plate ? ' (' + esc(x.plate) + ')' : ''} — الكابتن <b>${esc(x.name)}</b> (${esc(x.iqama)})<br>
+      🕐 خروج ${esc(x.out)}${x.backAt ? ' · عاد ' + esc(x.backAt) : x.back ? ' · العودة المتوقعة ' + esc(x.back) : ''} · 📍 ${esc(x.dest)}<br>
+      🏢 ${esc(x.reqBy)} · ✔️ ${esc(x.approver)}${x.purpose ? ' · ' + esc(x.purpose) : ''} · سجّلها ${esc(x.by)}
+      ${x.inWin && String(x.iqama) !== String(v.iqama) && can('transferReq') && v.status !== 'ملغاة' ? `<br><button class="btn warn sm" style="margin-top:6px" data-spt="${esc(x.iqama)}" data-spn="${esc(x.name)}">⇄ طلب تحويل المخالفة لـ ${esc(x.name)}</button>` : ''}</div>`).join(''), j.items.length);
+    el.querySelectorAll('[data-spt]').forEach(b => b.onclick = () => { reqDialog('transfer', [v.vno], () => {});
+      const md = [...document.querySelectorAll('.modal')].pop(); if (!md) return; const g = k => md.querySelector(k);
+      if (g('#ni')) { g('#ni').value = b.dataset.spt; g('#nn').value = b.dataset.spn; g('#ni').oninput && g('#ni').oninput(); }
+      if (g('#rr')) g('#rr').value = 'كان يقود الحافلة في مهمة خاصة / اختبار حافلة وقت المخالفة (مسجّلة في لوحة الإرسال)'; });
+  }).catch(() => {});
   mm.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
     const a = b.dataset.a;
     if (a === 'verified') return busy(b, () => verifiedProof({ name: v.name, iqama: v.iqama }, [String(v.vno)]));
