@@ -83,6 +83,24 @@ html[data-theme=dark] .p-warn{background:#3a2a10;color:#fcd34d}html[data-theme=d
 html[data-theme=dark] .sel{background:#2b2210!important}
 .note{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12.5px}
 #pdfStage{position:fixed;left:-20000px;top:0}
+.pv{width:794px;height:1123px;background:#fff;color:#111;position:relative;font-family:Arial,Tahoma,sans-serif;direction:rtl;overflow:hidden}
+.pv .wm{position:absolute;left:150px;top:470px;width:500px;opacity:.06}
+.pv .logo{position:absolute;left:40px;top:34px;width:170px}
+.pv .hd{position:absolute;right:44px;top:44px;width:520px}
+.pv .hd h1{margin:0;font-size:22px;color:#13274f}.pv .hd h2{margin:4px 0 0;font-size:14px;color:#16a34a;font-weight:700}
+.pv .bd{position:absolute;right:44px;left:44px;top:130px;font-size:13px;line-height:1.7}
+.pv .box{border:1.5px solid #cbd5e1;border-radius:8px;padding:8px 12px;margin-bottom:10px}
+.pv .box h3{margin:0 0 4px;font-size:14px;color:#13274f}
+.pv .kv{display:flex;flex-wrap:wrap;gap:4px 28px}.pv .kv b{color:#475569;font-weight:600;margin-left:6px}
+.pv table{width:100%;border-collapse:collapse;font-size:11.5px;margin-bottom:10px}
+.pv th,.pv td{border:1px solid #94a3b8;padding:4px 5px;text-align:center}.pv th{background:#13274f;color:#fff;font-weight:700}
+.pv td.d{text-align:right}.pv tr.tot td{background:#f1f5f9;font-weight:700}
+.pv .ev div{margin:2px 0}.pv .q{background:#f8fafc;border-right:3px solid #94a3b8;padding:3px 8px;margin:3px 0;font-style:italic}
+.pv .res{border-color:#16a34a;background:#f0fdf4}.pv .res.fx{border-color:#0d9488;background:#f0fdfa}
+.pv .sg{position:absolute;right:44px;left:44px;bottom:78px;display:flex;justify-content:space-between;font-size:13px;font-weight:700}
+.pv .sg div{width:30%;border-top:1.5px solid #444;padding-top:6px;text-align:center}
+.pv .ft{position:absolute;right:44px;left:44px;bottom:22px;font-size:10px;color:#555;display:flex;justify-content:space-between;border-top:1px solid #e2e8f0;padding-top:6px}
+
 .pq{width:794px;height:1123px;background:#fff;color:#111;position:relative;font-family:Arial,Tahoma,sans-serif;direction:rtl;overflow:hidden;font-weight:700}
 .pq .wm{position:absolute;left:150px;top:470px;width:500px;opacity:.07}
 .pq .logo{position:absolute;left:40px;top:60px;width:210px}
@@ -537,6 +555,7 @@ async function showViolation(vno) {
   }
   if (canAny('drivers', 'print', 'whatsapp')) acts.push(`<button class="btn sec sm" data-a="driver">👤 ملف السائق</button>`);
   if (S.me.admin) acts.push(`<button class="btn sec sm" data-a="resp">⚙️ تصنيف المسؤولية</button>`);
+  if (canAny('print', 'finance') && ['أقرّ السائق إلكترونياً', 'ثابتة — لم يعترض خلال المهلة'].indexOf(v.doc) > -1) acts.push(`<button class="btn ok sm" data-a="verified">🖨️ نموذج الإثبات الموثّق</button>`);
   const f = (k, val, wide) => `<div class="f${wide ? ' w' : ''}"><span>${k}</span><div>${val == null || val === '' ? '—' : val}</div></div>`;
   const sec = (ic, t, body, n) => `<section class="vs"><h3><span>${ic}</span>${t}${n != null ? `<em>${n}</em>` : ''}</h3>${body}</section>`;
   const none = t => `<div class="vs-none">${t}</div>`;
@@ -556,10 +575,11 @@ async function showViolation(vno) {
    ${sec('📎', 'المستندات والإثباتات المعتمدة', (v.docs && String(v.docs).length > 2) ? filesHtml(v.docs) : none('لا توجد مستندات'))}
    ${sec('📋', 'الطلبات', j.requests.length ? reqMini(j.requests) : none('لا توجد طلبات'), j.requests.length)}
    ${sec('📲', 'الإرسال عبر واتساب', j.sends.length ? `<div class="scroll" style="max-height:240px"><table class="tbl"><thead><tr><th>التاريخ</th><th>إلى</th><th>بواسطة</th><th>الكشف</th></tr></thead><tbody>${j.sends.map(s => `<tr><td class="n">${esc(dt(s.at))}</td><td class="n">${esc(s.phone)}</td><td>${esc(s.byName)}</td><td>${s.pdfUrl ? `<a href="${esc(s.pdfUrl)}" target="_blank">📄 فتح</a>` : '—'}</td></tr>`).join('')}</tbody></table></div>` : none('لم تُرسل بعد'), j.sends.length)}
-   ${j.prints.length ? sec('🖨️', 'الكشوف المحمّلة', `<div class="tl">${j.prints.map(p => `<div><i></i><span class="n">${esc(dt(p.at))}</span> — ${p.kind === 'stamp' ? 'نموذج تبصيم' : 'كشف PDF'} — ${esc(p.byName)}</div>`).join('')}</div>`, j.prints.length) : ''}
+   ${j.prints.length ? sec('🖨️', 'الكشوف المحمّلة', `<div class="tl">${j.prints.map(p => `<div><i></i><span class="n">${esc(dt(p.at))}</span> — ${p.kind === 'stamp' ? 'نموذج تبصيم' : p.kind === 'verified' ? 'نموذج إثبات موثّق' : 'كشف PDF'} — ${esc(p.byName)}</div>`).join('')}</div>`, j.prints.length) : ''}
    ${j.log.length ? sec('🕘', 'سجل العمليات', `<div class="tl">${j.log.map(a => `<div><i></i><span class="n">${esc(dt(a.at))}</span> — <b>${esc(a.action)}</b> — ${esc(a.name)}${a.details ? ` <span class="muted">— ${esc(a.details)}</span>` : ''}</div>`).join('')}</div>`, j.log.length) : ''}`;
   mm.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
     const a = b.dataset.a;
+    if (a === 'verified') return busy(b, () => verifiedProof({ name: v.name, iqama: v.iqama }, [String(v.vno)]));
     if (a === 'driver') showDriver(v.iqama);
     else if (a === 'resp') respDialog(v, null);
     else reqDialog(a, [v.vno], () => {});
@@ -746,6 +766,7 @@ async function showDriver(iqama) {
     ${can('whatsapp') ? '<button class="btn ok" data-k="wa" disabled>📲 إرسال واتساب (تبليغ إلكتروني)</button>' : ''}
     ${can('print') ? '<button class="btn sec" data-k="print" disabled>⬇️ تنزيل كشف PDF</button>' : ''}
     ${can('print') ? '<button class="btn sec" data-k="ack" disabled>🧾 إقرار ارتكاب مخالفة</button>' : ''}
+    ${canAny('print', 'finance') ? '<button class="btn sec" data-k="verified" disabled>🖨️ نموذج الإثبات الموثّق</button>' : ''}
     ${can('cancelReq') ? '<button class="btn bad sm" data-k="cancel" disabled>طلب إلغاء</button>' : ''}
     ${can('transferReq') ? '<button class="btn warn sm" data-k="transfer" disabled>طلب تحويل</button>' : ''}
    </div>
@@ -769,6 +790,7 @@ async function showDriver(iqama) {
     if (k === 'stampUp') return reqDialog('stamp', sel, () => m.remove());
     if (k === 'wa') return waDialog(d, sel, m);
     if (k === 'ack') return ackDialog(d, sel);
+    if (k === 'verified') return busy(b, () => verifiedProof(d, sel));
     reqDialog(k, sel, () => m.remove());
   });
   try {
@@ -902,6 +924,58 @@ function ackDialog(d, sel) {
     } else toast('تم إعداد الإقرار');
     m.remove();
   });
+}
+/* ---------- نموذج الإثبات الموثّق إلكترونياً (للمالية) — بدون صورة الوجه ---------- */
+const ACK_TEXT = 'أقرّ بأنني اطلعت على المخالفات الموضحة أعلاه (غير المعترض عليها) وأنها مسجلة بحقي.';
+function verifiedPages(d, vs, info, ref) {
+  const byV = {}; info.items.forEach(x => byV[x.vno] = x);
+  const groups = {};   // المخالفات اللي لها نفس الأدلة (نفس الإرسال والإقرار وبدون اعتراض) تُجمع في صفحة واحدة
+  vs.forEach(v => { const x = byV[String(v.vno)]; const k = JSON.stringify([x.doc, x.sends.map(s => s.id), x.objs.map(o => o.id), x.ack && x.ack.at, x.objs.length ? v.vno : '']);
+    (groups[k] = groups[k] || { x, vs: [] }).vs.push(v); });
+  const G = Object.values(groups), PER = 12, pages = [], now = new Date().toLocaleString('en-GB'), me = (S.me && (S.me.n || S.me.u)) || '';
+  const regTxt = v => v.reg === 'على السائق' ? 'على رقم السائق (تفويض)' : v.reg === 'على الشركة' ? 'على الشركة' : '—';
+  const parts = []; G.forEach(g => { for (let i = 0; i < g.vs.length; i += PER) parts.push({ g, rows: g.vs.slice(i, i + PER), last: i + PER >= g.vs.length }); });
+  parts.forEach((pt, pi) => {
+    const x = pt.g.x, tot = pt.g.vs.reduce((a, v) => a + Number(v.amount || 0), 0);
+    const ev = !pt.last ? '<div class="box"><i>تتمة الأدلة في الصفحة التالية</i></div>' : `
+      <div class="box ev"><h3>📲 التبليغ الإلكتروني</h3>${x.sends.length ? x.sends.map(s => `<div>أُرسل رابط التبليغ عبر واتساب بتاريخ <b>${esc(dt(s.at))}</b> بواسطة <b>${esc(s.by || '—')}</b> إلى الرقم المنتهي بـ <b dir="ltr">${esc(s.ph || '—')}</b> (رقم الإرسال <span dir="ltr">${esc(s.id)}</span>)، ومهلة الاعتراض حتى <b>${esc(dt(s.dl))}</b>.</div>`).join('') : '<div>—</div>'}</div>
+      ${x.objs.map(o => `<div class="box ev"><h3>⚖️ الاعتراض والقرار</h3><div>قدّم السائق اعتراضاً بتاريخ <b>${esc(dt(o.at))}</b>${o.selfie ? ' (تم التحقق بصورة الوجه)' : ''}:</div><div class="q">${esc(o.reason || '—')}</div>
+        <div>القرار: <b>${esc(o.status)}</b>${o.rev ? ` — بواسطة <b>${esc(o.rev)}</b> بتاريخ ${esc(dt(o.revAt))}` : ''}</div>${o.note ? `<div>سبب القرار: ${esc(o.note)}</div>` : ''}</div>`).join('')}
+      ${x.ack ? `<div class="box ev res"><h3>✅ الإقرار الإلكتروني</h3><div>أقرّ السائق بالمخالفات أعلاه إلكترونياً بتاريخ <b>${esc(dt(x.ack.at))}</b> من خلال الرابط الخاص به، بالموافقة على النص التالي:</div><div class="q">${ACK_TEXT}</div>
+        <div>التحقق من الهوية: <b>${x.ack.selfie ? 'تم التحقق بصورة الوجه — الصورة محفوظة في النظام' : 'بدون صورة تحقق (إقرار قبل تفعيل خاصية الصورة)'}</b></div>${x.ack.dev ? `<div>الجهاز المستخدم: <span dir="ltr">${esc(devShort(x.ack.dev))}</span></div>` : ''}</div>`
+      : `<div class="box ev res fx"><h3>📌 ثابتة لعدم الاعتراض</h3><div>لم يعترض السائق${x.objs.length ? ' مجدداً ولم يُقر' : ''} خلال المهلة المنتهية في <b>${esc(dt(x.deadline))}</b>، وتُعتبر المخالفات أعلاه ثابتة بحقه وفق التعليمات المعتمدة.</div></div>`}`;
+    pages.push(`<div class="pv"><img class="wm" src="${ASSETS.wm}"><img class="logo" src="${ASSETS.logo}">
+     <div class="hd"><h1>نموذج إثبات مخالفة مرورية</h1><h2>✔ موثّق إلكترونياً — ${esc(x.doc)}</h2></div>
+     <div class="bd">
+      <div class="box"><h3>بيانات السائق</h3><div class="kv"><span><b>الاسم:</b>${esc(d.name)}</span><span><b>رقم الهوية:</b>${esc(d.iqama)}</span>${(S.phones[d.iqama] || {}).garage ? `<span><b>الكراج:</b>${esc(S.phones[d.iqama].garage)}</span>` : ''}</div></div>
+      <table><tr><th>م</th><th>رقم المخالفة</th><th>تفاصيل المخالفة</th><th>المدينة</th><th>التاريخ والوقت</th><th>اللوحة / التشغيل</th><th>التسجيل</th><th>المبلغ</th></tr>
+       ${pt.rows.map((v, i) => `<tr><td>${pt.g.vs.indexOf(v) + 1}</td><td dir="ltr">${esc(v.vno)}</td><td class="d">${esc(v.descAr)}</td><td>${esc(v.city)}</td><td>${esc(d10(v.dateG))} ${esc(t5(v.time))}</td><td>${esc(v.plate || '')}<br>${esc(v.opNo || '')}</td><td>${regTxt(v)}</td><td>${money(v.amount)}</td></tr>`).join('')}
+       ${pt.last ? `<tr class="tot"><td colspan="7">الإجمالي — ${pt.g.vs.length} مخالفة</td><td>${money(tot)}</td></tr>` : ''}</table>
+      ${ev}
+     </div>
+     <div class="sg"><div>مشرف المخالفات</div><div>مدير التشغيل</div><div>المدير المالي</div></div>
+     <div class="ft"><span>رقم النموذج: ${esc(ref)} · أُعدّ بواسطة ${esc(me)} · ${esc(now)}</span><span>صادر من نظام المخالفات المرورية — السجل الأصلي محفوظ في النظام</span><span>صفحة ${pi + 1} من ${parts.length}</span></div></div>`);
+  });
+  return pages;
+}
+async function verifiedProof(d, sel) {
+  const vs = sel.map(vOf).filter(Boolean);
+  const OKD = ['أقرّ السائق إلكترونياً', 'ثابتة — لم يعترض خلال المهلة'];
+  const bad = vs.filter(v => OKD.indexOf(v.doc) === -1);
+  if (bad.length) throw new Error('النموذج الموثّق للمخالفات المقرّ بها أو الثابتة فقط — غير جاهزة: ' + bad.map(v => v.vno + ' (' + (v.doc || 'لم يُبلّغ') + ')').join('، '));
+  if (!window.html2canvas || !window.jspdf) throw new Error('مكتبات PDF لم تُحمّل — تأكد من الاتصال بالإنترنت');
+  const info = await api('proofInfo', { vnos: vs.map(v => String(v.vno)) });
+  const pages = verifiedPages(d, vs, info, info.id);
+  const st = $('pdfStage'); const { jsPDF } = window.jspdf; const pdf = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
+  for (let i = 0; i < pages.length; i++) {
+    st.innerHTML = pages[i];
+    await Promise.all([...st.querySelectorAll('img')].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; })));
+    const c = await html2canvas(st.firstElementChild, { scale: 2, backgroundColor: '#ffffff' });
+    if (i) pdf.addPage(); pdf.addImage(c.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 595.28, 841.89);
+  }
+  st.innerHTML = '';
+  pdf.save('اثبات_موثق_' + d.iqama + '_' + info.id + '.pdf');
+  toast('تم إعداد نموذج الإثبات الموثّق');
 }
 async function makeProof(d, sel, kind) {
   const vs = sel.map(vOf).filter(Boolean);
