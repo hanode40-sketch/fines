@@ -1008,24 +1008,37 @@ function waPhone(p) {
   if (/^5\d{8}$/.test(p)) return '966' + p;
   return p;
 }
-function waText(d, vs, pdfUrl, objUrl, deadline) {
+/* رسالة المخالفات المرورية بلغة الكابتن (عربي / English / اردو / हिन्दी / Indonesia) */
+const FMSG={
+  ar:{cur:'ريال',hi:n=>'السيد/ '+n,rec:(n,t)=>'سُجّلت عليك '+n+' مخالفة مرورية'+(t?' بإجمالي '+t+' ريال':'')+':',pdf:'نموذج إثبات المخالفة (PDF):',
+      act:(h,dl)=>'للإقرار بالمخالفات أو الاعتراض عليها خلال '+h+' ساعة (حتى '+dl+') افتح الرابط:',fx:'*وفي حال عدم الاعتراض خلال المدة المحددة تُعتبر المخالفة ثابتة بحقك.*',
+      rem:(n,dl)=>'لديك '+n+' مخالفة مرورية بانتظار إقرارك أو اعتراضك حتى '+dl+':'},
+  en:{cur:'SAR',hi:n=>'Dear '+n+',',rec:(n,t)=>n+' traffic violation(s)'+(t?' totaling '+t+' SAR':'')+' have been recorded against you:',pdf:'Violation proof form (PDF):',
+      act:(h,dl)=>'To acknowledge or object within '+h+' hours (until '+dl+'), open the link:',fx:'*If no objection is received within this period, the violation will be considered confirmed against you.*',
+      rem:(n,dl)=>'You have '+n+' traffic violation(s) awaiting your acknowledgement or objection until '+dl+':'},
+  ur:{cur:'ریال',hi:n=>'محترم '+n,rec:(n,t)=>'آپ کے نام '+n+' ٹریفک خلاف ورزیاں درج ہوئی ہیں'+(t?' (کل '+t+' ریال)':'')+':',pdf:'خلاف ورزی کا ثبوتی فارم (PDF):',
+      act:(h,dl)=>h+' گھنٹوں کے اندر ('+dl+' تک) اقرار یا اعتراض کرنے کے لیے لنک کھولیں:',fx:'*اگر مقررہ مدت میں اعتراض نہ کیا گیا تو خلاف ورزی آپ کے ذمے ثابت سمجھی جائے گی۔*',
+      rem:(n,dl)=>'آپ کی '+n+' ٹریفک خلاف ورزیاں '+dl+' تک آپ کے اقرار یا اعتراض کی منتظر ہیں:'},
+  hi:{cur:'SAR',hi:n=>'प्रिय '+n+',',rec:(n,t)=>'आपके नाम पर '+n+' ट्रैफ़िक उल्लंघन दर्ज हुए हैं'+(t?' (कुल '+t+' SAR)':'')+':',pdf:'उल्लंघन प्रमाण फ़ॉर्म (PDF):',
+      act:(h,dl)=>h+' घंटों के भीतर ('+dl+' तक) स्वीकार करने या आपत्ति करने के लिए लिंक खोलें:',fx:'*निर्धारित अवधि में आपत्ति न करने पर उल्लंघन आपके नाम पर पक्का माना जाएगा।*',
+      rem:(n,dl)=>'आपके '+n+' ट्रैफ़िक उल्लंघन '+dl+' तक आपकी स्वीकृति या आपत्ति की प्रतीक्षा में हैं:'},
+  id:{cur:'SAR',hi:n=>'Bapak '+n+',',rec:(n,t)=>n+' pelanggaran lalu lintas tercatat atas nama Anda'+(t?' dengan total '+t+' SAR':'')+':',pdf:'Formulir bukti pelanggaran (PDF):',
+      act:(h,dl)=>'Untuk mengakui atau mengajukan keberatan dalam '+h+' jam (sampai '+dl+'), buka tautan:',fx:'*Jika tidak ada keberatan dalam waktu tersebut, pelanggaran dianggap sah atas nama Anda.*',
+      rem:(n,dl)=>'Anda memiliki '+n+' pelanggaran lalu lintas yang menunggu pengakuan atau keberatan Anda sampai '+dl+':'}
+};
+/* o: {name, items:[{vno,descAr,descEn,dateG,amount}], total, pdfUrl, link, hours, dl} */
+function finesSendMsg(lang,o){ const X=FMSG[lang]||FMSG.en, its=o.items||[];
+  const lines=its.map((v,i)=>(i+1)+') '+v.vno+' — '+(lang==='ar'?v.descAr:(v.descEn||v.descAr))+' — '+String(v.dateG||'').slice(0,10)+(v.amount!=null&&v.amount!==''?' — '+v.amount+' '+X.cur:''));
+  return X.hi(o.name)+'\n'+X.rec(its.length,o.total)+'\n'+lines.join('\n')+(o.pdfUrl?'\n\n'+X.pdf+'\n'+o.pdfUrl:'')+'\n\n'+X.act(o.hours,o.dl)+'\n'+o.link+'\n'+X.fx; }
+function finesRemMsg(lang,o){ const X=FMSG[lang]||FMSG.en; return X.hi(o.name)+'\n'+X.rem(o.count,o.dl)+'\n'+o.link; }
+const NAT_LANG = [[/saudi|yemen|egypt|sudan|jordan|syria|arab|سعود|يمن|مصر|سودان|اردن|أردن|سوري/i, 'ar'], [/pakistan|باكستان/i, 'ur'], [/india|الهند|هند/i, 'hi'], [/indonesia|اندونيسيا|إندونيسيا/i, 'id']];
+const LANG_NAME = { ar: 'العربية', en: 'English', ur: 'اردو', hi: 'हिन्दी', id: 'Indonesia' };
+function natLang(iq) { const n = String((S.phones[String(iq)] || {}).nat || ''); for (const [re, l] of NAT_LANG) if (re.test(n)) return l; return 'en'; }
+function waText(d, vs, pdfUrl, objUrl, deadline, lang) {
+  lang = lang || natLang(d.iqama);
   const tot = vs.reduce((s, v) => s + Number(v.amount || 0), 0);
-  const lines = vs.map((v, i) => `${i + 1}) ${v.vno} — ${v.descAr} — ${d10(v.dateG)} — ${money(v.amount)} ريال`);
-  const dl = dt(deadline);
-  return `السيد/ ${d.name} — رقم الهوية ${d.iqama}
-سُجّلت عليك المخالفات التالية (${vs.length}) بإجمالي ${money(tot)} ريال:
-${lines.join('\n')}
-
-نموذج إثبات المخالفة (PDF):
-${pdfUrl}
-
-للإقرار بالمخالفات أو الاعتراض عليها خلال ${S.objHours} ساعة (حتى ${dl}) افتح الرابط:
-${objUrl}
-*وفي حال عدم الاعتراض خلال المدة المحددة تُعتبر المخالفة ثابتة بحقك.*
-
-Dear ${d.name}, ${vs.length} traffic violation(s) totaling ${money(tot)} SAR have been recorded against you (details in the PDF above).
-To acknowledge or object, open the link above within ${S.objHours} hours. If no objection is received within this period, the violation will be considered confirmed.
-— Northwest Bus`;
+  return finesSendMsg(lang, { name: d.name, items: vs.map(v => ({ vno: v.vno, descAr: v.descAr, descEn: v.descEn, dateG: d10(v.dateG), amount: money(v.amount) })),
+    total: money(tot), pdfUrl, link: objUrl, hours: S.objHours, dl: dt(deadline) }) + '\n— Northwest Bus';
 }
 function waDialog(d, sel, parent) {
   const vs = sel.map(vOf).filter(Boolean);
@@ -1035,6 +1048,7 @@ function waDialog(d, sel, parent) {
    <br>يستطيع السائق من الرابط <b>الإقرار</b> بالمخالفات أو <b>الاعتراض</b> عليها. إذا لم يعترض خلال ${S.objHours} ساعة تصبح المخالفة «ثابتة» وموثّقة إلكترونياً بدون ورق.</div>
    <h3>رقم واتساب السائق</h3><div class="row"><input id="wp" class="grow" dir="ltr" value="${esc(p.mob || '')}" placeholder="05xxxxxxxx أو +92xxxxxxxxxx"></div>
    <div class="small muted">${p.mob ? 'الرقم من «إدارة السائقين» — تأكد أنه رقم الواتساب' : 'لم يُعثر على رقم في «إدارة السائقين» — اكتبه يدوياً'}</div>
+   <h3>لغة الرسالة</h3><select id="wl">${Object.keys(LANG_NAME).map(k => `<option value="${k}"${k === natLang(d.iqama) ? ' selected' : ''}>${LANG_NAME[k]}${k === natLang(d.iqama) ? ' ✓ (حسب الجنسية)' : ''}</option>`).join('')}</select>
    <div class="row" style="margin-top:12px"><button class="btn ok" id="wgo">📲 تجهيز وإرسال</button></div><div id="wout"></div>`);
   m.querySelector('#wgo').onclick = e => busy(e.target, async () => {
     const phone = waPhone(m.querySelector('#wp').value);
@@ -1043,7 +1057,7 @@ function waDialog(d, sel, parent) {
     const b64 = pdf.output('datauristring');
     const j = await api('sendCreate', { vnos: sel, phone, pdf: b64, method: 'wa.me' });
     const objUrl = OBJ_PAGE + '?t=' + encodeURIComponent(j.objToken);
-    const text = waText(d, vs, j.pdfUrl, objUrl, j.deadline);
+    const text = waText(d, vs, j.pdfUrl, objUrl, j.deadline, m.querySelector('#wl').value);
     const url = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(text);
     m.querySelector('#wout').innerHTML = `<div class="note" style="margin-top:10px">✅ تم التسجيل (رقم الإرسال ${esc(j.id)}). إذا لم يفتح واتساب تلقائياً:
       <a class="btn ok sm" href="${esc(url)}" target="_blank" rel="noopener">فتح واتساب</a> <button class="btn sec sm" id="wcp">نسخ الرسالة</button>
