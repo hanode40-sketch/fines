@@ -236,6 +236,12 @@ async function readFiles(input) {
   }
   return out;
 }
+function selfieHtml(sf, dev) {
+  try { sf = typeof sf === 'string' ? (sf ? JSON.parse(sf) : null) : sf; } catch (e) { sf = null; }
+  if (!sf || !sf.id) return '';
+  return `<a href="#" onclick="openFile('${esc(sf.id)}');return false">📸 صورة السائق وقت ${esc(dt(sf.at))}</a>${dev ? `<br><span class="muted small" title="${esc(dev)}">📱 ${esc(devShort(dev))}</span>` : ''}`;
+}
+function devShort(d) { const u = String(d).split(' | ')[0]; const m = u.match(/\(([^)]+)\)/); return (m ? m[1].split(';').slice(0, 3).join(' ·') : u).slice(0, 80); }
 async function openFile(id) {
   try {
     const j = await api('file', { id });
@@ -527,7 +533,7 @@ async function showViolation(vno) {
    <div class="vgrid">
     ${sec('📄', 'بيانات المخالفة', `<div class="fl">${f('رقم المخالفة', `<b dir="ltr">${esc(v.vno)}</b>`)}${f('التاريخ', `${esc(d10(v.dateG))} · ${esc(t5(v.time))}<br><span class="muted small">${esc(v.dateH)} هـ</span>`)}${f('المدينة', esc(v.city))}${v.reg ? f('التسجيل', regPill(v.reg)) : ''}${f('اللوحة', esc(v.plate))}${f('رقم التشغيل', esc(v.opNo))}${f('شهر الكشف', esc(v.month))}</div>`)}
     ${sec('👤', 'السائق', `<div class="fl">${f('الاسم', `<b>${esc(v.name)}</b>`, 1)}${f('رقم الهوية', esc(v.iqama))}${v.transferredFrom ? f('محوّلة من', esc(v.transferredFrom), 1) : ''}${v.actualName ? f('المتسبب الفعلي (من الكشف)', esc(v.actualName) + ' ' + esc(v.actualId), 1) : ''}</div>`)}
-    ${sec('🔔', 'التوثيق الإلكتروني', `<div class="fl">${f('الحالة', pill(v.doc || 'لم يُبلّغ'), 1)}${f('أول تبليغ', v.notifiedAt ? esc(dt(v.notifiedAt)) : '')}${f('نهاية المهلة', v.deadline ? esc(dt(v.deadline)) : '')}${f('إقرار السائق', v.ackAt ? esc(dt(v.ackAt)) : '')}${f('الإرسال واتساب', v.sendCount > 0 ? esc(v.sendCount) + ' مرة' : 'لم تُرسل')}</div>`)}
+    ${sec('🔔', 'التوثيق الإلكتروني', `<div class="fl">${f('الحالة', pill(v.doc || 'لم يُبلّغ'), 1)}${f('أول تبليغ', v.notifiedAt ? esc(dt(v.notifiedAt)) : '')}${f('نهاية المهلة', v.deadline ? esc(dt(v.deadline)) : '')}${f('إقرار السائق', v.ackAt ? esc(dt(v.ackAt)) + (v.ackSelfie ? '<br>' + selfieHtml(v.ackSelfie, v.ackDev) : '') : '')}${f('الإرسال واتساب', v.sendCount > 0 ? esc(v.sendCount) + ' مرة' : 'لم تُرسل')}</div>`)}
     ${sec('🗂️', 'السجل', `<div class="fl">${f('الاستيراد', `${esc(v.importedBy)}<br><span class="muted small">${esc(dt(v.importedAt))}</span>`, 1)}${v.notes ? f('ملاحظات', esc(v.notes), 1) : ''}</div>`)}
    </div>
    ${sec('📎', 'المستندات والإثباتات المعتمدة', (v.docs && String(v.docs).length > 2) ? filesHtml(v.docs) : none('لا توجد مستندات'))}
@@ -633,7 +639,7 @@ function showRequest(id) {
    </div>
    <div class="vgrid">
     ${sec('📋', 'بيانات الطلب', `<div class="fl">${f('مقدم الطلب', `<b>${esc(r.createdByName)}</b><br><span class="muted small">${esc(dt(r.createdAt))}</span>`)}${f('المراجع', r.reviewerName ? `${esc(r.reviewerName)}${r.reviewedAt ? `<br><span class="muted small">${esc(dt(r.reviewedAt))}</span>` : ''}` : '')}${r.reviewNote ? f('ملاحظة المراجع / سبب الرفض', `<span class="bad">${esc(r.reviewNote)}</span>`, 1) : ''}</div>`)}
-    ${sec('👤', 'السائق', `<div class="fl">${f('السائق', `<b>${esc(r.driverName)}</b>`, 1)}${f('رقم الهوية', esc(r.iqama))}${r.type === 'transfer' || d.newIqama ? f('السائق الجديد', `<b>${esc(d.newName || '')}</b> (${esc(d.newIqama || '')})`, 1) : ''}${d.otherName || d.otherId ? f('المتسبب حسب السائق', esc(d.otherName || '') + ' ' + esc(d.otherId || ''), 1) : ''}</div>`)}
+    ${sec('👤', 'السائق', `<div class="fl">${f('السائق', `<b>${esc(r.driverName)}</b>`, 1)}${f('رقم الهوية', esc(r.iqama))}${r.type === 'transfer' || d.newIqama ? f('السائق الجديد', `<b>${esc(d.newName || '')}</b> (${esc(d.newIqama || '')})`, 1) : ''}${d.selfie ? f('صورة التحقق', selfieHtml(d.selfie, d.dev), 1) : ''}${d.otherName || d.otherId ? f('المتسبب حسب السائق', esc(d.otherName || '') + ' ' + esc(d.otherId || ''), 1) : ''}</div>`)}
    </div>
    ${sec('💬', r.type === 'objection' ? 'سبب الاعتراض' : 'السبب / الملاحظة', `<div class="vreason">${esc(d.reason || '—')}</div>`)}
    ${sec('📎', 'المرفقات', (d.files || []).length ? filesHtml(d.files) : '<div class="vs-none">لا توجد مرفقات</div>', (d.files || []).length)}

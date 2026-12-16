@@ -20,6 +20,9 @@ body{margin:0;background:#eef2f8;color:#0f1e3d;font:15px/1.6 Tahoma,Arial,sans-s
 .v b{display:block}.v .m{font-size:13px;color:#64748b}
 .obtn{margin-top:8px;border:1.5px solid #fca5a5;background:#fff;color:#b91c1c;border-radius:10px;padding:7px 12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .of{margin-top:6px;border-top:1px dashed #fca5a5;padding-top:4px}.v.on{border-color:#fca5a5;background:#fff7f7}
+.sf{border-color:#93c5fd}.sf video,.sf img{display:block;width:100%;max-width:320px;margin:8px auto;border-radius:12px;background:#0f1e3d}
+.sf video{transform:scaleX(-1)}.sf .row{display:flex;gap:8px}.sf .row .btn{margin-top:6px}
+.lang{font-size:14px;color:#475569;margin-top:2px}
 .st{margin-top:6px;font-size:13px;font-weight:700;color:#64748b}.sta{color:#166534}.sto{color:#7c3aed}
 textarea,input[type=text]{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:10px;font:inherit;background:#f8fafc}
 textarea{min-height:110px}
@@ -44,7 +47,41 @@ async function call(action, data) {
   const j = await r.json(); if (!j.ok) throw new Error(j.message || j.error || 'Error'); return j;
 }
 function fileData(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res({ name: f.name, type: f.type, data: r.result }); r.onerror = rej; r.readAsDataURL(f); }); }
-let flash = '';
+let flash = '', SELFIE = null, STREAM = null;
+const DEV = () => [navigator.userAgent, screen.width + 'x' + screen.height, (Intl.DateTimeFormat().resolvedOptions().timeZone || ''), navigator.language].join(' | ');
+function stopCam() { if (STREAM) { STREAM.getTracks().forEach(t => t.stop()); STREAM = null; } }
+function shrink(src) {   // يصغّر الصورة لـ 640px ويحوّلها JPEG
+  const w0 = src.videoWidth || src.naturalWidth, h0 = src.videoHeight || src.naturalHeight, k = Math.min(1, 640 / Math.max(w0, h0));
+  const c = document.createElement('canvas'); c.width = Math.round(w0 * k); c.height = Math.round(h0 * k);
+  c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.72);
+}
+function sfHtml() {
+  return SELFIE ? `<img src="${SELFIE.data}" alt=""><div class="msg ok" style="padding:8px">✅ تم التقاط صورتك · Photo taken</div><button class="btn" id="sfRe" style="background:#64748b">🔄 إعادة التصوير · Retake</button>`
+    : `<button class="btn" id="sfGo" style="background:#2563eb">📷 التقط صورتك · Take your photo</button>
+       <input type="file" id="sfFile" accept="image/*" capture="user" hidden>`;
+}
+function sfBind() {
+  const box = document.getElementById('sfBox'); if (!box) return;
+  box.innerHTML = sfHtml();
+  const re = document.getElementById('sfRe'); if (re) re.onclick = () => { SELFIE = null; sfBind(); };
+  const go = document.getElementById('sfGo'); if (!go) return;
+  const file = document.getElementById('sfFile');
+  file.onchange = () => { const f = file.files[0]; if (!f) return; const img = new Image(); img.onload = () => { SELFIE = { data: shrink(img), at: new Date().toISOString() }; URL.revokeObjectURL(img.src); sfBind(); }; img.src = URL.createObjectURL(f); };
+  go.onclick = async () => {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { file.click(); return; }
+    try { STREAM = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 } }, audio: false }); }
+    catch (e) { file.click(); return; }
+    box.innerHTML = `<video id="sfV" autoplay playsinline muted></video><div class="row"><button class="btn" id="sfShot" style="background:#16a34a">📸 التقاط · Capture</button><button class="btn" id="sfX" style="background:#64748b">إلغاء · Cancel</button></div>`;
+    const v = document.getElementById('sfV'); v.srcObject = STREAM;
+    document.getElementById('sfX').onclick = () => { stopCam(); sfBind(); };
+    document.getElementById('sfShot').onclick = () => { if (!v.videoWidth) return; SELFIE = { data: shrink(v), at: new Date().toISOString() }; stopCam(); sfBind(); };
+  };
+}
+function needSelfie(out) {
+  if (SELFIE) return false;
+  out.innerHTML = '<div class="msg err">التقط صورتك أولاً من الأعلى · Take your photo first (above)</div>';
+  document.getElementById('sfCard').scrollIntoView({ behavior: 'smooth', block: 'center' }); return true;
+}
 async function load() {
   let j;
   try { j = await call('objGet'); } catch (e) { app.innerHTML = `<div class="card msg err">⚠️ ${esc(e.message)}<div class="en">This link is invalid.</div></div>`; return; }
@@ -54,6 +91,12 @@ async function load() {
     <div>${j.open ? `راجع المخالفات أدناه. إذا كانت صحيحة <b>أقرّ بها</b> من الأسفل، وإذا عندك اعتراض على مخالفة اضغط <b>«أعترض على هذه»</b> تحتها. آخر موعد <b>${esc(dl)}</b>، وفي حال عدم الاعتراض خلال المدة تُعتبر المخالفة ثابتة بحقك.` : '<span class="msg warn" style="display:block">انتهت المهلة — المخالفات ثابتة بحقك.</span>'}</div>
     <div class="en">${j.open ? `Review the violations. If they are correct, <b>acknowledge</b> them below. To object to a violation, tap <b>“Object to this”</b> under it. Deadline: <b>${esc(dl)}</b>. If no objection is received, the violation is considered confirmed.` : 'The period has ended — the violations are confirmed.'}</div>
     ${j.pdfUrl ? `<p><a href="${esc(j.pdfUrl)}" target="_blank" rel="noopener">📄 نموذج إثبات المخالفة — View the violation form (PDF)</a></p>` : ''}</div>
+   ${j.open && pend.length ? `<div class="card sf" id="sfCard"><b>📸 صورتك للتحقق · Your photo for verification</b>
+    <div style="font-size:14px">قبل الإقرار أو الاعتراض التقط صورة لوجهك بالكاميرا الأمامية، لإثبات أنك صاحب الإقرار. الصورة تُحفظ بشكل سري ولا يراها إلا المختصون.</div>
+    <div class="en">Before acknowledging or objecting, take a photo of your face with the front camera to prove it is you. The photo is kept confidential.</div>
+    <div class="lang" dir="rtl" lang="ur">اقرار یا اعتراض سے پہلے سامنے والے کیمرے سے اپنے چہرے کی تصویر لیں تاکہ ثابت ہو کہ یہ آپ ہی ہیں۔ تصویر خفیہ رکھی جاتی ہے۔</div>
+    <div class="lang" dir="ltr" lang="id" style="text-align:left">Sebelum mengakui atau mengajukan keberatan, ambil foto wajah Anda dengan kamera depan untuk membuktikan bahwa itu Anda. Foto dijaga kerahasiaannya.</div>
+    <div id="sfBox"></div></div>` : ''}
    <div class="card"><b>المخالفات</b> <span class="en" style="display:inline">· Violations</span>
     ${j.items.map((v, i) => { const can = j.open && !v.cancelled && !v.objected && !v.acked; return `<div class="v ${can ? '' : 'dis'}"><div style="flex:1">
       <b>${esc(v.vno)} — ${esc(v.descAr)}</b><div class="m en">${esc(v.descEn)}</div>
@@ -77,17 +120,19 @@ async function load() {
     <button class="btn" id="ack" style="background:#16a34a">أقرّ بالمخالفات · Acknowledge</button><div id="aout"></div></div>` : ''}
 `;
   if (flash) { document.getElementById('done').innerHTML = flash; flash = ''; }
+  sfBind();
   app.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { const i = b.dataset.o; b.hidden = true; document.getElementById('of' + i).hidden = false; b.closest('.v').classList.add('on'); document.getElementById('r' + i).focus(); });
   app.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { const i = b.dataset.x; document.getElementById('of' + i).hidden = true; app.querySelector(`[data-o="${i}"]`).hidden = false; b.closest('.v').classList.remove('on'); });
   app.querySelectorAll('[data-go]').forEach(go => go.onclick = async () => {
     const i = go.dataset.go, v = j.items[i], out = document.getElementById('out' + i);
     const reason = document.getElementById('r' + i).value.trim();
     if (reason.length < 3) { out.innerHTML = '<div class="msg err">اكتب سبب الاعتراض · Write the reason</div>'; return; }
+    if (needSelfie(out)) return;
     go.disabled = true; go.textContent = '…';
     try {
       const f = document.getElementById('f' + i).files[0];
       if (f && f.size > 10 * 1024 * 1024) throw new Error('الملف كبير جداً · File too large');
-      await call('objSubmit', { vnos: [v.vno], reason, otherName: document.getElementById('on' + i).value.trim(), otherId: document.getElementById('oi' + i).value.trim(), file: f ? await fileData(f) : null });
+      await call('objSubmit', { vnos: [v.vno], reason, otherName: document.getElementById('on' + i).value.trim(), otherId: document.getElementById('oi' + i).value.trim(), file: f ? await fileData(f) : null, selfie: SELFIE, dev: DEV() });
       flash = `<div class="card msg ok">✅ تم استلام اعتراضك على المخالفة ${esc(v.vno)} وسيُراجع من الإدارة.${pend.length > 1 ? '<br>أقرّ بباقي المخالفات من الأسفل إذا كانت صحيحة.' : ''}<div class="en">Your objection has been received and will be reviewed.</div></div>`;
       await load(); window.scrollTo(0, 0);
     } catch (e) { out.innerHTML = `<div class="msg err">${esc(e.message)}</div>`; go.disabled = false; go.textContent = 'إرسال الاعتراض · Submit objection'; }
@@ -97,8 +142,9 @@ async function load() {
     const out = document.getElementById('aout');
     if (app.querySelector('.of:not([hidden])')) { out.innerHTML = '<div class="msg err">أرسل الاعتراض المفتوح أو ألغِه أولاً · Submit or cancel the open objection first</div>'; return; }
     if (!document.getElementById('ag').checked) { out.innerHTML = '<div class="msg err">ضع علامة على الإقرار أولاً · Tick the confirmation first</div>'; return; }
+    if (needSelfie(out)) return;
     ack.disabled = true;
-    try { const r = await call('objAck', { agree: true }); flash = `<div class="card msg ok">✅ تم تسجيل إقرارك بـ ${r.count} مخالفة. شكراً لك.<div class="en">Your acknowledgement of ${r.count} violation(s) has been recorded. Thank you.</div></div>`; await load(); window.scrollTo(0, 0); }
+    try { const r = await call('objAck', { agree: true, selfie: SELFIE, dev: DEV() }); flash = `<div class="card msg ok">✅ تم تسجيل إقرارك بـ ${r.count} مخالفة. شكراً لك.<div class="en">Your acknowledgement of ${r.count} violation(s) has been recorded. Thank you.</div></div>`; await load(); window.scrollTo(0, 0); }
     catch (e) { out.innerHTML = `<div class="msg err">${esc(e.message)}</div>`; ack.disabled = false; }
   };
 }
