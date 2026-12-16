@@ -83,23 +83,23 @@ html[data-theme=dark] .p-warn{background:#3a2a10;color:#fcd34d}html[data-theme=d
 html[data-theme=dark] .sel{background:#2b2210!important}
 .note{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12.5px}
 #pdfStage{position:fixed;left:-20000px;top:0}
-.pv{width:794px;height:1123px;background:#fff;color:#111;position:relative;font-family:Arial,Tahoma,sans-serif;direction:rtl;overflow:hidden}
-.pv .wm{position:absolute;left:150px;top:470px;width:500px;opacity:.06}
-.pv .logo{position:absolute;left:40px;top:34px;width:170px}
-.pv .hd{position:absolute;right:44px;top:44px;width:520px}
-.pv .hd h1{margin:0;font-size:22px;color:#13274f}.pv .hd h2{margin:4px 0 0;font-size:14px;color:#16a34a;font-weight:700}
-.pv .bd{position:absolute;right:44px;left:44px;top:130px;font-size:13px;line-height:1.7}
-.pv .box{border:1.5px solid #cbd5e1;border-radius:8px;padding:8px 12px;margin-bottom:10px}
-.pv .box h3{margin:0 0 4px;font-size:14px;color:#13274f}
-.pv .kv{display:flex;flex-wrap:wrap;gap:4px 28px}.pv .kv b{color:#475569;font-weight:600;margin-left:6px}
-.pv table{width:100%;border-collapse:collapse;font-size:11.5px;margin-bottom:10px}
-.pv th,.pv td{border:1px solid #94a3b8;padding:4px 5px;text-align:center}.pv th{background:#13274f;color:#fff;font-weight:700}
-.pv td.d{text-align:right}.pv tr.tot td{background:#f1f5f9;font-weight:700}
-.pv .ev div{margin:2px 0}.pv .q{background:#f8fafc;border-right:3px solid #94a3b8;padding:3px 8px;margin:3px 0;font-style:italic}
-.pv .res{border-color:#16a34a;background:#f0fdf4}.pv .res.fx{border-color:#0d9488;background:#f0fdfa}
-.pv .sg{position:absolute;right:44px;left:44px;bottom:78px;display:flex;justify-content:space-between;font-size:13px;font-weight:700}
-.pv .sg div{width:30%;border-top:1.5px solid #444;padding-top:6px;text-align:center}
-.pv .ft{position:absolute;right:44px;left:44px;bottom:22px;font-size:10px;color:#555;display:flex;justify-content:space-between;border-top:1px solid #e2e8f0;padding-top:6px}
+.vpf{width:794px;height:1123px;background:#fff;color:#111;position:relative;font-family:Arial,Tahoma,sans-serif;direction:rtl;overflow:hidden}
+.vpf .wm{position:absolute;left:150px;top:470px;width:500px;opacity:.06}
+.vpf .logo{position:absolute;left:40px;top:34px;width:170px}
+.vpf .hd{position:absolute;right:44px;top:44px;width:520px}
+.vpf .hd h1{margin:0;font-size:22px;color:#13274f}.vpf .hd h2{margin:4px 0 0;font-size:14px;color:#16a34a;font-weight:700}
+.vpf .bd{position:absolute;right:44px;left:44px;top:130px;font-size:13px;line-height:1.7}
+.vpf .box{border:1.5px solid #cbd5e1;border-radius:8px;padding:8px 12px;margin-bottom:10px}
+.vpf .box h3{margin:0 0 4px;font-size:14px;color:#13274f}
+.vpf .kv{display:flex;flex-wrap:wrap;gap:4px 28px}.vpf .kv b{color:#475569;font-weight:600;margin-left:6px}
+.vpf table{width:100%;border-collapse:collapse;font-size:11.5px;margin-bottom:10px}
+.vpf th,.vpf td{border:1px solid #94a3b8;padding:4px 5px;text-align:center}.vpf th{background:#13274f;color:#fff;font-weight:700}
+.vpf td.d{text-align:right}.vpf tr.tot td{background:#f1f5f9;font-weight:700}
+.vpf .ev div{margin:2px 0}.vpf .q{background:#f8fafc;border-right:3px solid #94a3b8;padding:3px 8px;margin:3px 0;font-style:italic}
+.vpf .res{border-color:#16a34a;background:#f0fdf4}.vpf .res.fx{border-color:#0d9488;background:#f0fdfa}
+.vpf .sg{position:absolute;right:44px;left:44px;bottom:78px;display:flex;justify-content:space-between;font-size:13px;font-weight:700}
+.vpf .sg div{width:30%;border-top:1.5px solid #444;padding-top:6px;text-align:center}
+.vpf .ft{position:absolute;right:44px;left:44px;bottom:22px;font-size:10px;color:#555;display:flex;justify-content:space-between;border-top:1px solid #e2e8f0;padding-top:6px}
 
 .pq{width:794px;height:1123px;background:#fff;color:#111;position:relative;font-family:Arial,Tahoma,sans-serif;direction:rtl;overflow:hidden;font-weight:700}
 .pq .wm{position:absolute;left:150px;top:470px;width:500px;opacity:.07}
@@ -944,7 +944,7 @@ function verifiedPages(d, vs, info, ref) {
       ${x.ack ? `<div class="box ev res"><h3>✅ الإقرار الإلكتروني</h3><div>أقرّ السائق بالمخالفات أعلاه إلكترونياً بتاريخ <b>${esc(dt(x.ack.at))}</b> من خلال الرابط الخاص به، بالموافقة على النص التالي:</div><div class="q">${ACK_TEXT}</div>
         <div>التحقق من الهوية: <b>${x.ack.selfie ? 'تم التحقق بصورة الوجه — الصورة محفوظة في النظام' : 'بدون صورة تحقق (إقرار قبل تفعيل خاصية الصورة)'}</b></div>${x.ack.dev ? `<div>الجهاز المستخدم: <span dir="ltr">${esc(devShort(x.ack.dev))}</span></div>` : ''}</div>`
       : `<div class="box ev res fx"><h3>📌 ثابتة لعدم الاعتراض</h3><div>لم يعترض السائق${x.objs.length ? ' مجدداً ولم يُقر' : ''} خلال المهلة المنتهية في <b>${esc(dt(x.deadline))}</b>، وتُعتبر المخالفات أعلاه ثابتة بحقه وفق التعليمات المعتمدة.</div></div>`}`;
-    pages.push(`<div class="pv"><img class="wm" src="${ASSETS.wm}"><img class="logo" src="${ASSETS.logo}">
+    pages.push(`<div class="vpf"><img class="wm" src="${ASSETS.wm}"><img class="logo" src="${ASSETS.logo}">
      <div class="hd"><h1>نموذج إثبات مخالفة مرورية</h1><h2>✔ موثّق إلكترونياً — ${esc(x.doc)}</h2></div>
      <div class="bd">
       <div class="box"><h3>بيانات السائق</h3><div class="kv"><span><b>الاسم:</b>${esc(d.name)}</span><span><b>رقم الهوية:</b>${esc(d.iqama)}</span>${(S.phones[d.iqama] || {}).garage ? `<span><b>الكراج:</b>${esc(S.phones[d.iqama].garage)}</span>` : ''}</div></div>
