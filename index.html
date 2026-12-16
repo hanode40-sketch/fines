@@ -242,6 +242,23 @@ function selfieHtml(sf, dev) {
   return `<a href="#" onclick="openFile('${esc(sf.id)}');return false">📸 صورة السائق وقت ${esc(dt(sf.at))}</a>${dev ? `<br><span class="muted small" title="${esc(dev)}">📱 ${esc(devShort(dev))}</span>` : ''}`;
 }
 function devShort(d) { const u = String(d).split(' | ')[0]; const m = u.match(/\(([^)]+)\)/); return (m ? m[1].split(';').slice(0, 3).join(' ·') : u).slice(0, 80); }
+function objDecisionMsg(r, vs) {
+  const rej = r.status === 'مرفوض', vn = String(r.vnos).split(',').join('، ');
+  const out = rej ? 'rej' : vs.some(v => v.status === 'ملغاة') ? 'cancel' : vs.some(v => v.iqama !== undefined && String(v.iqama) !== String(r.iqama)) ? 'trans' : 'keep';
+  const link = OBJ_PAGE + '?t=' + encodeURIComponent(r.objToken), H = S.objHours || 48, note = r.reviewNote || '';
+  const AR = { rej: `القرار: ❌ رُفض الاعتراض.\nالسبب: ${note}\nمطلوب منك الإقرار بالمخالفة خلال ${H} ساعة من الرابط، وفي حال عدم الإقرار تُعتبر ثابتة بحقك.`,
+    cancel: 'القرار: ✅ قُبل الاعتراض وأُلغيت المخالفة.', trans: 'القرار: ✅ قُبل الاعتراض وحُوّلت المخالفة لسائق آخر.', keep: 'القرار: ✅ قُبل الاعتراض.' };
+  const UR = { rej: `فیصلہ: ❌ اعتراض مسترد کر دیا گیا۔\nوجہ: ${note}\nآپ کو ${H} گھنٹوں کے اندر لنک سے اس خلاف ورزی کا اقرار کرنا ہوگا، ورنہ یہ آپ کے ذمے ثابت سمجھی جائے گی۔`,
+    cancel: 'فیصلہ: ✅ اعتراض منظور اور خلاف ورزی منسوخ۔', trans: 'فیصلہ: ✅ اعتراض منظور اور خلاف ورزی دوسرے ڈرائیور کو منتقل۔', keep: 'فیصلہ: ✅ اعتراض منظور۔' };
+  const EN = { rej: `Decision: ❌ Objection rejected.\nReason: ${note}\nYou must acknowledge the violation within ${H} hours using the link, otherwise it is considered confirmed against you.`,
+    cancel: 'Decision: ✅ Objection accepted — the violation was cancelled.', trans: 'Decision: ✅ Objection accepted — the violation was transferred to another driver.', keep: 'Decision: ✅ Objection accepted.' };
+  return `السيد/ ${r.driverName}\nتمت مراجعة اعتراضك على المخالفة ${vn}.\n${AR[out]}\n\nجناب ${r.driverName}\nخلاف ورزی ${vn} پر آپ کے اعتراض کا جائزہ لے لیا گیا ہے۔\n${UR[out]}\n\nDear ${r.driverName}\nYour objection to violation ${vn} has been reviewed.\n${EN[out]}\n\n${link}`;
+}
+function objNotify(r, vs) {
+  let phone = waPhone((S.phones[String(r.iqama)] || {}).mob || '');
+  if (phone.length < 11) { const x = prompt('رقم واتساب الكابتن:', ''); if (!x) return; phone = waPhone(x); if (phone.length < 11) return toast('رقم الواتساب غير صحيح', 1); }
+  window.open('https://api.whatsapp.com/send?phone=' + phone + '&text=' + encodeURIComponent(objDecisionMsg(r, vs)), '_blank');
+}
 async function openFile(id) {
   try {
     const j = await api('file', { id });
@@ -664,12 +681,15 @@ function showRequest(id) {
        <div class="row"><button class="btn ok" data-x="approve">✓ اعتماد وتنفيذ</button><button class="btn warn" data-x="needs">يحتاج إلى تعديل</button><button class="btn bad" data-x="reject">✗ رفض</button></div></div>`);
     }
   }
+  if (r.type === 'objection' && r.objToken && ['مرفوض', 'مكتمل', 'معتمد'].indexOf(r.status) > -1 && canAny('whatsapp', 'cancelApprove', 'transferApprove'))
+    btns.push('<button class="btn ok" data-x="onotify">📲 إبلاغ الكابتن بالقرار (واتساب)</button>');
   const cancelled = vs.filter(v => v.status === 'ملغاة');
   if (['مكتمل', 'معتمد'].indexOf(r.status) > -1 && (r.type === 'cancel' || r.type === 'objection') && cancelled.length && canAny('print', 'finance'))
     btns.push('<button class="btn" data-x="cprint">🖨️ طباعة إشعار الإلغاء (للمالية)</button>');
   ra.innerHTML = btns.join(''); if (!btns.length) m.querySelector('#raw').remove(); else if (!reviewable) m.querySelector('#raw h3').innerHTML = '<span>ℹ️</span>حالة الطلب';
   ra.querySelectorAll('[data-x]').forEach(b => b.onclick = () => {
     const x = b.dataset.x, note = (m.querySelector('#rn') || {}).value || '';
+    if (x === 'onotify') return objNotify(r, vs);
     if (x === 'edit') { m.remove(); return reqDialog(r.type, String(r.vnos).split(','), null, r); }
     if (x === 'cprint') return busy(b, async () => {
       const rev = (r.history || []).filter(h => h.status === 'معتمد' || h.status === 'مكتمل').pop() || {};
@@ -686,6 +706,7 @@ function showRequest(id) {
     if (x === 'approve' && !confirm('اعتماد الطلب وتنفيذ الإجراء؟')) return;
     busy(b, async () => { await api('reqReview', Object.assign({ id: r.id, note }, body));
       toast(r.type === 'transfer' && x === 'approve' ? 'تم التحويل — أرسل المخالفة للسائق الجديد من ملفه في «السائقون»' : 'تم حفظ القرار'); PV.pop(); await reloadAll();
+      if (r.type === 'objection' && r.objToken && confirm('تم حفظ القرار. إبلاغ الكابتن بالقرار الآن عبر واتساب؟')) { await loadReqs(); const r2 = (S.R || []).find(q => q.id === r.id) || r; objNotify(r2, S.V.filter(v => String(r.vnos).split(',').indexOf(String(v.vno)) > -1)); }
       if (r.type === 'transfer' && x === 'approve' && d.newIqama && canAny('whatsapp')) showDriver(d.newIqama); });
   });
 }
