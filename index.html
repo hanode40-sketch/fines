@@ -1035,7 +1035,7 @@ const NAT_LANG = [[/saudi|yemen|egypt|sudan|jordan|syria|arab|سعود|يمن|م
 const LANG_NAME = { ar: 'العربية', en: 'English', ur: 'اردو', hi: 'हिन्दी', id: 'Indonesia' };
 function natLang(iq) { const n = String((S.phones[String(iq)] || {}).nat || ''); for (const [re, l] of NAT_LANG) if (re.test(n)) return l; return 'en'; }
 function waText(d, vs, pdfUrl, objUrl, deadline, lang) {
-  lang = lang || natLang(d.iqama);
+  lang = lang || natLang(d.iqama); objUrl = objUrl + (objUrl.indexOf('?') > -1 ? '&' : '?') + 'l=' + lang;
   const tot = vs.reduce((s, v) => s + Number(v.amount || 0), 0);
   return finesSendMsg(lang, { name: d.name, items: vs.map(v => ({ vno: v.vno, descAr: v.descAr, descEn: v.descEn, dateG: d10(v.dateG), amount: money(v.amount) })),
     total: money(tot), pdfUrl, link: objUrl, hours: S.objHours, dl: dt(deadline) }) + '\n— Northwest Bus';
