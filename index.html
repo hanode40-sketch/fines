@@ -952,7 +952,7 @@ function verifiedPages(d, vs, info, ref) {
   parts.forEach((pt, pi) => {
     const x = pt.g.x, tot = pt.g.vs.reduce((a, v) => a + Number(v.amount || 0), 0);
     const ev = !pt.last ? '<div class="box"><i>تتمة الأدلة في الصفحة التالية</i></div>' : `
-      <div class="box ev"><h3>📲 التبليغ الإلكتروني</h3>${x.sends.length ? x.sends.map(s => `<div>أُرسل رابط التبليغ عبر واتساب بتاريخ <b>${esc(dt(s.at))}</b> بواسطة <b>${esc(s.by || '—')}</b> إلى الرقم المنتهي بـ <b dir="ltr">${esc(s.ph || '—')}</b> (رقم الإرسال <span dir="ltr">${esc(s.id)}</span>)، ومهلة الاعتراض حتى <b>${esc(dt(s.dl))}</b>.</div>`).join('') : '<div>—</div>'}</div>
+      <div class="box ev"><h3>📲 التبليغ الإلكتروني</h3>${x.sends.length ? x.sends.map(s => `<div>أُرسل رابط التبليغ عبر واتساب بتاريخ <b>${esc(dt(s.at))}</b> بواسطة <b>${esc(s.by || '—')}</b> إلى الرقم المنتهي بـ <b dir="ltr">${esc(s.ph || '—')}</b> (رقم الإرسال <span dir="ltr">${esc(s.id)}</span>)، ومهلة الاعتراض حتى <b>${esc(dt(s.dl))}</b>.${s.op ? ` فتح السائق الرابط وتحقق بصورة الوجه بتاريخ <b>${esc(dt(s.op))}</b>.` : ''}</div>`).join('') : '<div>—</div>'}</div>
       ${x.objs.map(o => `<div class="box ev"><h3>⚖️ الاعتراض والقرار</h3><div>قدّم السائق اعتراضاً بتاريخ <b>${esc(dt(o.at))}</b>${o.selfie ? ' (تم التحقق بصورة الوجه)' : ''}:</div><div class="q">${esc(o.reason || '—')}</div>
         <div>القرار: <b>${esc(o.status)}</b>${o.rev ? ` — بواسطة <b>${esc(o.rev)}</b> بتاريخ ${esc(dt(o.revAt))}` : ''}</div>${o.note ? `<div>سبب القرار: ${esc(o.note)}</div>` : ''}</div>`).join('')}
       ${x.ack ? `<div class="box ev res"><h3>✅ الإقرار الإلكتروني</h3><div>أقرّ السائق بالمخالفات أعلاه إلكترونياً بتاريخ <b>${esc(dt(x.ack.at))}</b> من خلال الرابط الخاص به، بالموافقة على النص التالي:</div><div class="q">${ACK_TEXT}</div>
@@ -1281,8 +1281,8 @@ function vArchive(m) {
     $('ar').innerHTML = `<div class="small muted">${l.length} سجل</div>` + vTable(l, { max: 1000 }); bindTable($('ar'));
   };
   $('aq').oninput = go; $('af').onchange = go; go();
-  api('sends').then(j => { $('as').innerHTML = !j.items.length ? '<div class="empty">لا يوجد</div>' : `<div class="scroll" style="max-height:40vh"><table class="tbl"><thead><tr><th>التاريخ</th><th>السائق</th><th>الجوال</th><th>عدد المخالفات</th><th>بواسطة</th><th>مهلة الاعتراض</th><th>الكشف</th></tr></thead><tbody>
-    ${j.items.map(s => `<tr><td class="n">${esc(dt(s.at))}</td><td>${esc(s.name)}</td><td class="n">${esc(s.phone)}</td><td>${String(s.vnos).split(',').length}</td><td>${esc(s.byName)}</td><td class="n">${esc(dt(s.objDeadline))}</td><td>${s.pdfUrl ? `<a href="${esc(s.pdfUrl)}" target="_blank">فتح</a>` : ''}</td></tr>`).join('')}</tbody></table></div>`; })
+  api('sends').then(j => { $('as').innerHTML = !j.items.length ? '<div class="empty">لا يوجد</div>' : `<div class="scroll" style="max-height:40vh"><table class="tbl"><thead><tr><th>التاريخ</th><th>السائق</th><th>الجوال</th><th>عدد المخالفات</th><th>بواسطة</th><th>مهلة الاعتراض</th><th>فتح الكابتن الرابط</th><th>الكشف</th></tr></thead><tbody>
+    ${j.items.map(s => `<tr><td class="n">${esc(dt(s.at))}</td><td>${esc(s.name)}</td><td class="n">${esc(s.phone)}</td><td>${String(s.vnos).split(',').length}</td><td>${esc(s.byName)}</td><td class="n">${esc(dt(s.objDeadline))}</td><td>${s.openedAt ? `👁 ${esc(dt(s.lastOpenAt))}${Number(s.openCount) > 1 ? ' (' + esc(s.openCount) + ' مرات)' : ''}${s.openSelfie ? '<br>' + selfieHtml(s.openSelfie) : ''}` : '<span class="muted">لم يفتحه</span>'}</td><td>${s.pdfUrl ? `<a href="${esc(s.pdfUrl)}" target="_blank">فتح</a>` : ''}</td></tr>`).join('')}</tbody></table></div>`; })
     .catch(e => $('as').textContent = e.message);
 }
 
