@@ -232,6 +232,8 @@ function pill(text) {
     : /بانتظار|قيد|تعديل|أعيد|لم يتم|مسودة/.test(text) ? 'p-warn' : 'p-info';
   return `<span class="pill ${cls}">${esc(text)}</span>`;
 }
+// وصف المخالفة حسب لغة الواجهة (الإنجليزي من الكشف نفسه بدل الترجمة الآلية)
+const dsc = v => ((window.NWI18N && NWI18N.lang && NWI18N.lang() === 'en') ? (v.descEn || v.descAr) : (v.descAr || v.descEn)) || '';
 async function api(action, data) {
   if (/ضع_هنا/.test(API_URL)) throw new Error('لم يُضبط رابط الخادم (API_URL) في الصفحة');
   const body = NWAuth.attach(Object.assign({ action }, data || {}));
@@ -430,7 +432,7 @@ function vTable(list, opts) {
   <th>رقم المخالفة</th><th>السائق</th><th>الهوية</th><th>المخالفة</th><th>المدينة</th><th>التاريخ</th><th>اللوحة / التشغيل</th>${showAmt ? '<th>المبلغ</th>' : ''}<th>التسجيل</th><th>التوثيق</th><th>الحالة</th><th>المسؤولية</th></tr></thead><tbody>
   ${list.slice(0, opts.max || 1500).map(v => `<tr class="click" data-v="${esc(v.vno)}">${opts.sel ? `<td><input type="checkbox" data-s="${esc(v.vno)}" ${v.status === 'ملغاة' ? 'disabled' : ''}></td>` : ''}
    <td class="n">${esc(v.vno)}</td><td>${esc(v.name)}${v.transferredFrom ? '<br><span class="small muted">محوّلة من: ' + esc(v.transferredFrom) + '</span>' : ''}</td><td class="n">${esc(v.iqama)}</td>
-   <td>${esc(v.descAr || v.descEn)}</td><td>${esc(v.city)}</td><td class="n">${esc(d10(v.dateG))} ${esc(t5(v.time))}</td><td class="n">${esc(v.plate)}<br>${esc(v.opNo)}</td>
+   <td>${esc(dsc(v))}</td><td>${esc(v.city)}</td><td class="n">${esc(d10(v.dateG))} ${esc(t5(v.time))}</td><td class="n">${esc(v.plate)}<br>${esc(v.opNo)}</td>
    ${showAmt ? `<td class="n">${money(v.amount)}</td>` : ''}<td>${regPill(v.reg) || '<span class="muted small">—</span>'}</td><td>${pill(v.doc || 'لم يُبلّغ')}${v.sendCount > 0 ? '<br><span class="small muted">📲 أُرسلت ' + esc(v.sendCount) + (v.doc === 'تم التبليغ — ضمن مهلة الاعتراض' ? ' — حتى ' + esc(dt(v.deadline)) : '') + '</span>' : ''}</td>
    <td>${pill(v.status || 'قائمة')}${v.objection ? '<br>' + pill(v.objection) : ''}</td><td><span class="small">مسؤولية ${esc(v.resp || 'السائق')}</span></td></tr>`).join('')}
   </tbody></table></div>${list.length > (opts.max || 1500) ? `<div class="small muted">يُعرض أول ${opts.max || 1500} من ${list.length} — ضيّق البحث</div>` : ''}`;
@@ -468,7 +470,7 @@ function vDash(m) {
     .map(([k, l, c]) => ({ k, l, c, v: cnt(k) })).filter(x => x.v);
   const months = {}; all.forEach(v => { months[v.month] = (months[v.month] || 0) + 1; });
   const mk = Object.keys(months).sort().slice(-12); const mx = Math.max(1, ...mk.map(k => months[k]));
-  const types = {}; act.forEach(v => { const k = (v.descAr || v.descEn || '').replace(/ - رصد آلي|-رصد آلي/, '').trim(); types[k] = (types[k] || 0) + 1; });
+  const types = {}; act.forEach(v => { const k = dsc(v).replace(/ - رصد آلي|-رصد آلي/, '').trim(); types[k] = (types[k] || 0) + 1; });
   const tk = Object.keys(types).sort((a, b) => types[b] - types[a]).slice(0, 8); const tx = Math.max(1, ...tk.map(k => types[k]));
   const dmap = {}; act.forEach(v => { const d = dmap[v.iqama] = dmap[v.iqama] || { iqama: v.iqama, name: v.name, open: 0, unstamped: 0, total: 0 }; d.open++; if (!DONE(v)) d.unstamped++; d.total += Number(v.amount || 0); });
   const dr = Object.values(dmap).sort((a, b) => b.open - a.open || b.total - a.total).slice(0, 10), dx = Math.max(1, ...dr.map(d => d.open));
@@ -876,7 +878,7 @@ function ackPage(d, vs, c, ref) {
     <div>انا / ${L(c.name, 260)} رقم هوية ${L(c.iqama, 170)}</div>
     <div>اقر أني ارتكبت المخالفات التالية التي أصدرت على هوية رقم ${L(d.iqama, 170)}</div>
     <div class="vl">ارقام المخالفات</div>
-    <div class="vls">${vs.map((v, i) => `<div><b>${i + 1}-</b> ${esc(v.vno)} <span>— ${esc(v.descAr || '')} · ${esc(d10(v.dateG))}${v.city ? ' · ' + esc(v.city) : ''}</span></div>`).join('')}</div>
+    <div class="vls">${vs.map((v, i) => `<div><b>${i + 1}-</b> ${esc(v.vno)} <span>— ${esc(dsc(v))} · ${esc(d10(v.dateG))}${v.city ? ' · ' + esc(v.city) : ''}</span></div>`).join('')}</div>
     <div class="tx">وبناء على ذلك يتم السداد المخالفات والخصم من راتبي الشهري.</div>
     <div class="two">
      <div>اسم المتسبب / ${esc(c.name)}<br>الهوية / ${esc(c.iqama)}<br>التاريخ / ${today}<div class="fp">بصمة</div></div>
@@ -1237,7 +1239,7 @@ function vReports(m) {
     if (g === 'opNo') std('رقم التشغيل', agg(v => v.opNo).sort((x, y) => y.n - x.n));
     if (g === 'plate') std('اللوحة', agg(v => v.plate).sort((x, y) => y.n - x.n));
     if (g === 'city') std('المدينة', agg(v => v.city).sort((x, y) => y.n - x.n));
-    if (g === 'type') std('المخالفة', agg(v => (v.descAr || v.descEn)).sort((x, y) => y.n - x.n));
+    if (g === 'type') std('المخالفة', agg(v => dsc(v)).sort((x, y) => y.n - x.n));
     if (g === 'stamp') std('حالة التوثيق', agg(v => v.doc || 'لم يُبلّغ'));
     if (g === 'status') std('الحالة', agg(v => v.status === 'ملغاة' ? 'ملغاة' : v.transferredFrom ? 'محوّلة' : v.objection ? 'معترض عليها / ' + v.objection : OPEN_V(v) ? 'عليها طلب معلّق' : 'قائمة'));
     if (g === 'sent') std('الإرسال', agg(v => v.sendCount > 0 ? 'أُرسلت (' + (v.sendCount > 1 ? 'أكثر من مرة' : 'مرة') + ')' : 'لم تُرسل'));
